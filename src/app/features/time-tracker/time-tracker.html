@@ -1,0 +1,108 @@
+<div class="mx-auto flex w-full max-w-[1160px] flex-col gap-6 px-5 py-6 sm:px-7">
+  <!-- Top Header -->
+  <header class="flex items-center justify-between gap-4">
+    <h1 class="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">Time Tracker</h1>
+
+    <div class="flex items-center gap-1.5">
+      <button
+        type="button"
+        aria-label="Notifications"
+        class="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827]"
+      >
+        <app-ui-icon name="bell" [size]="17" />
+        <span
+          class="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-[#7C3AED]"
+          aria-hidden="true"
+        ></span>
+      </button>
+      <button
+        type="button"
+        aria-label="Notes and summary"
+        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827]"
+      >
+        <app-ui-icon name="note" [size]="17" />
+      </button>
+      <button
+        type="button"
+        aria-label="Sync tracker"
+        class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827]"
+      >
+        <app-ui-icon name="refresh" [size]="17" />
+      </button>
+    </div>
+  </header>
+
+  <!-- Quick Timer Bar -->
+  <app-timer-bar />
+
+  <!-- Grouped Weekly Time Entries -->
+  <div class="space-y-6">
+    @for (week of tracker.weekGroups(); track week.weekId) {
+      <section [attr.aria-label]="week.weekLabel" class="space-y-2.5">
+        <!-- Week Header -->
+        <div class="flex items-center justify-between px-0.5">
+          <h2 class="text-[13.5px] font-semibold text-[#111827]">{{ week.weekLabel }}</h2>
+          <p class="text-[12.5px] text-[#9CA3AF]">
+            Week total:
+            <span class="tabular-nums ml-1 font-semibold text-[#111827]">
+              {{ tracker.formatDuration(week.totalSeconds) }}
+            </span>
+          </p>
+        </div>
+
+        <!-- Outer Light Gray Week Container -->
+        <div class="space-y-3 rounded-2xl border border-[#F0F1F5] bg-[#F5F6F8] p-3">
+          @for (day of week.days; track day.dateKey) {
+            <div class="space-y-2.5 rounded-xl border border-[#ECEEF2]/80 bg-[#FAFAFB] p-3">
+              <!-- Day Sub-Header -->
+              <div class="flex items-center justify-between px-1">
+                <div class="flex items-center gap-2">
+                  <h3 class="text-[12.5px] font-medium text-[#6B7280]">{{ day.dayLabel }}</h3>
+                  <span
+                    class="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#ECEEF2] px-1.5 text-[10.5px] font-semibold text-[#4B5563]"
+                  >
+                    {{ day.entries.length }}
+                  </span>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                  <p class="text-[12px] text-[#9CA3AF]">
+                    Total:
+                    <span class="tabular-nums ml-1 font-semibold text-[#111827]">
+                      {{ tracker.formatDuration(day.totalSeconds) }}
+                    </span>
+                  </p>
+                  <button
+                    type="button"
+                    (click)="addEntryToDay(week, day)"
+                    [attr.aria-label]="'Add time entry to ' + day.dayLabel"
+                    title="Add entry to this day"
+                    class="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[#6B7280] transition-colors hover:bg-[#ECEEF2] hover:text-[#111827]"
+                  >
+                    <app-ui-icon name="calendar-plus" [size]="15" />
+                  </button>
+                </div>
+              </div>
+
+              <!-- Day Entry Cards -->
+              <div class="space-y-2">
+                @for (entry of day.entries; track entry.id) {
+                  <app-time-entry-row [entry]="entry" />
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    } @empty {
+      <div
+        class="rounded-2xl border border-dashed border-[#E5E7EB] bg-[#FAFAFB] px-6 py-12 text-center"
+      >
+        <p class="text-[14px] font-semibold text-[#111827]">No time entries yet</p>
+        <p class="mt-1 text-[13px] text-[#6B7280]">
+          Start the timer above or switch to Manual mode to log your first entry.
+        </p>
+      </div>
+    }
+  </div>
+</div>
