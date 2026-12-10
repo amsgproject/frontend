@@ -68,7 +68,14 @@ export type IconName =
   | 'qr-code'
   | 'check-circle'
   | 'x-circle'
-  | 'receipt';
+  | 'receipt'
+  | 'pencil'
+  | 'search'
+  | 'key'
+  | 'eye'
+  | 'eye-off'
+  | 'power'
+  | 'shield';
 
 export interface NavItem {
   label: string;

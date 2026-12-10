@@ -20,3 +20,25 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+@layer components {
+  .champ {
+    @apply h-9 w-full rounded-lg border border-[#E5E7EB] bg-white px-3 text-[13px] text-[#111827] outline-none transition-colors focus:border-[#F2551C] focus:ring-2 focus:ring-[#F2551C]/20;
+  }
+
+  .bouton-principal {
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-gradient-to-br from-[#FF7838] to-[#F2551C] px-4 text-[13px] font-semibold text-white shadow-xs transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .bouton-secondaire {
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#E5E7EB] bg-white px-4 text-[13px] font-semibold text-[#374151] transition-colors hover:bg-[#F3F4F6] disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .bouton-danger {
+    @apply inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-4 text-[13px] font-semibold text-white transition-colors hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .bouton-icone {
+    @apply flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+}

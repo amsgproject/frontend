@@ -36,6 +36,7 @@ export class Sidebar {
     {
       title: 'ADMINISTRATION',
       items: [
+        { label: 'Gestionnaires', route: '/gestionnaires', icon: 'shield' },
         { label: 'Facturation', route: '/facturation', icon: 'receipt' },
         { label: 'Paramétrage', route: '/parametrage', icon: 'settings' },
       ],

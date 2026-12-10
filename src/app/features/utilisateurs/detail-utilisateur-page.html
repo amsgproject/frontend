@@ -1,0 +1,154 @@
+<div class="mx-auto flex w-full max-w-[1160px] flex-col gap-6 px-5 py-6 sm:px-7">
+  <a
+    [routerLink]="retour"
+    class="inline-flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-[#6B7280] transition-colors hover:text-[#111827]"
+  >
+    <app-ui-icon name="chevron-right" [size]="14" class="rotate-180" />
+    {{ libelleRetour }}
+  </a>
+
+  @if (chargement()) {
+    <p class="py-16 text-center text-[13px] text-[#6B7280]" role="status">Chargement…</p>
+  } @else if (erreur(); as message) {
+    <div
+      role="alert"
+      class="flex flex-col items-center gap-3 rounded-2xl border border-[#F0F1F5] bg-[#F5F6F8] p-10 text-center"
+    >
+      <p class="text-[14px] font-semibold text-[#111827]">Impossible de charger la fiche</p>
+      <p class="text-[12.5px] text-[#6B7280]">{{ message }}</p>
+      <button type="button" class="bouton-secondaire" (click)="charger()">Réessayer</button>
+    </div>
+  } @else if (detail(); as d) {
+    <header class="flex flex-wrap items-center gap-4">
+      <span
+        class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FF7838] to-[#F2551C] text-[18px] font-semibold text-white"
+        aria-hidden="true"
+        >{{ initiales() }}</span
+      >
+      <div class="min-w-0">
+        <h1 class="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">
+          {{ d.prenom }} {{ d.nom }}
+        </h1>
+        <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <span
+            class="inline-flex rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-semibold text-[#4B5563]"
+          >
+            {{ libelleRole(d.role) }}
+          </span>
+          <span
+            class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold"
+            [class]="d.actif ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F3F4F6] text-[#6B7280]'"
+          >
+            {{ d.actif ? 'Actif' : 'Désactivé' }}
+          </span>
+          @if (d.doitChangerMotDePasse) {
+            <span
+              class="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700"
+            >
+              Mot de passe temporaire
+            </span>
+          }
+        </div>
+      </div>
+      <app-actions-utilisateur
+        class="ml-auto"
+        [utilisateur]="d"
+        [titreModification]="
+          role === 'PROFESSEUR' ? 'Modifier le professeur' : 'Modifier le gestionnaire'
+        "
+        (modifie)="rafraichir()"
+        (supprime)="retourner()"
+      />
+    </header>
+
+    <div>
+      <div
+        role="tablist"
+        aria-label="Sections de la fiche"
+        class="flex gap-1 border-b border-[#ECEEF2]"
+      >
+        @for (onglet of onglets; track onglet.id; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            [id]="'onglet-' + onglet.id"
+            [attr.aria-selected]="ongletActif() === onglet.id"
+            [attr.aria-controls]="'panneau-' + onglet.id"
+            [attr.tabindex]="ongletActif() === onglet.id ? 0 : -1"
+            class="-mb-px cursor-pointer border-b-2 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F2551C]"
+            [class]="
+              ongletActif() === onglet.id
+                ? 'border-[#F2551C] text-[#111827]'
+                : 'border-transparent text-[#6B7280] hover:text-[#111827]'
+            "
+            (click)="choisir(onglet.id)"
+            (keydown)="naviguer($event, i)"
+          >
+            {{ onglet.titre }}
+          </button>
+        }
+      </div>
+
+      @for (onglet of onglets; track onglet.id) {
+        @if (ongletActif() === onglet.id) {
+          <section
+            role="tabpanel"
+            [id]="'panneau-' + onglet.id"
+            [attr.aria-labelledby]="'onglet-' + onglet.id"
+            class="mt-4 rounded-2xl border border-[#F0F1F5] bg-[#F5F6F8] p-3"
+          >
+            @if (onglet.id === 'informations') {
+              <dl
+                class="grid grid-cols-1 gap-x-6 gap-y-3 rounded-xl border border-[#ECEEF2]/80 bg-[#FAFAFB] p-4 text-[13px] sm:grid-cols-2"
+              >
+                <div>
+                  <dt class="text-[11.5px] text-[#9CA3AF]">Adresse e-mail</dt>
+                  <dd class="mt-0.5 font-medium break-all text-[#111827]">{{ d.email }}</dd>
+                </div>
+                @if (d.role === 'PROFESSEUR') {
+                  <div>
+                    <dt class="text-[11.5px] text-[#9CA3AF]">Téléphone</dt>
+                    <dd class="mt-0.5 font-medium text-[#111827]">
+                      {{ d.professeur?.telephone || 'Non renseigné' }}
+                    </dd>
+                  </div>
+                }
+                <div>
+                  <dt class="text-[11.5px] text-[#9CA3AF]">Mot de passe</dt>
+                  <dd class="mt-0.5 font-medium text-[#111827]">
+                    {{
+                      d.doitChangerMotDePasse
+                        ? 'Temporaire, à changer à la première connexion'
+                        : "Défini par l'utilisateur"
+                    }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[11.5px] text-[#9CA3AF]">Créé le</dt>
+                  <dd class="tabular-nums mt-0.5 font-medium text-[#111827]">
+                    {{ d.creeLe | date: 'dd/MM/yyyy HH:mm' : fuseau }}
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-[11.5px] text-[#9CA3AF]">Dernière modification</dt>
+                  <dd class="tabular-nums mt-0.5 font-medium text-[#111827]">
+                    {{ d.modifieLe | date: 'dd/MM/yyyy HH:mm' : fuseau }}
+                  </dd>
+                </div>
+              </dl>
+            } @else {
+              <div
+                class="rounded-xl border border-[#ECEEF2]/80 bg-[#FAFAFB] px-4 py-10 text-center"
+              >
+                <p class="text-[13px] font-medium text-[#111827]">{{ onglet.description }}</p>
+                <p class="mt-1 text-[12px] text-[#9CA3AF]">
+                  Cet onglet sera alimenté avec la fonctionnalité correspondante.
+                </p>
+              </div>
+            }
+          </section>
+        }
+      }
+    </div>
+  }
+</div>
