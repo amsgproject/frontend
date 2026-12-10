@@ -15,6 +15,7 @@ import { ErreurApi } from '../../core/api/client-graphql';
 import { FUSEAU_ECOLE } from '../../core/config/ecole';
 import { Modale } from '../../shared/components/modale/modale';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
+import { DirectivePeut } from '../../core/auth/directive-peut';
 import { ActionsUtilisateur } from './actions-utilisateur';
 import { FormulaireUtilisateur } from './formulaire-utilisateur';
 import {
@@ -78,7 +79,15 @@ const TAILLE_PAGE = 20;
 @Component({
   selector: 'app-utilisateurs-page',
   standalone: true,
-  imports: [ActionsUtilisateur, DatePipe, RouterLink, UiIcon, Modale, FormulaireUtilisateur],
+  imports: [
+    DirectivePeut,
+    ActionsUtilisateur,
+    DatePipe,
+    RouterLink,
+    UiIcon,
+    Modale,
+    FormulaireUtilisateur,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './utilisateurs-page.html',
 })

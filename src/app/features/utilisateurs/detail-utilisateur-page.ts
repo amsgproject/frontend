@@ -12,6 +12,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ErreurApi } from '../../core/api/client-graphql';
 import { FUSEAU_ECOLE } from '../../core/config/ecole';
+import { DirectivePeut } from '../../core/auth/directive-peut';
 import { ActionsUtilisateur } from './actions-utilisateur';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
 import { DetailUtilisateur, Role, libelleRole } from './utilisateurs.model';
@@ -37,7 +38,7 @@ const SECTIONS_PROFESSEUR: SectionLiee[] = [
 @Component({
   selector: 'app-detail-utilisateur-page',
   standalone: true,
-  imports: [ActionsUtilisateur, DatePipe, RouterLink, UiIcon],
+  imports: [DirectivePeut, ActionsUtilisateur, DatePipe, RouterLink, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './detail-utilisateur-page.html',
 })

@@ -1,0 +1,29 @@
+/** Codes d'erreur renvoyés par l'API (`docs/CODES-ERREUR.csv` du dépôt time-tracker-api). */
+export const CODES_ERREUR = [
+  'REQUETE_INVALIDE',
+  'NON_AUTHENTIFIE',
+  'INTERDIT',
+  'INTROUVABLE',
+  'CONFLIT',
+  'EMAIL_DEJA_UTILISE',
+  'TELEPHONE_DEJA_UTILISE',
+  'UTILISATEUR_INTROUVABLE',
+  'FICHE_PROFESSEUR_INTERDITE',
+  'ACTION_SUR_SOI_INTERDITE',
+  'DERNIER_ADMIN',
+  'BORNE_INTROUVABLE',
+  'BORNE_REVOQUEE',
+  'CODE_APPAIRAGE_INVALIDE',
+  'IDENTIFIANTS_INVALIDES',
+  'SESSION_INVALIDE',
+  'CHANGEMENT_MOT_DE_PASSE_REQUIS',
+  'MOT_DE_PASSE_FAIBLE',
+  'ANCIEN_MOT_DE_PASSE_INCORRECT',
+  'JETON_REINITIALISATION_INVALIDE',
+  'TROP_DE_REQUETES',
+] as const;
+
+export type CodeErreur = (typeof CODES_ERREUR)[number];
+
+/** Codes produits par le front lui-même (pas par l'API). */
+export type CodeErreurLocal = 'RESEAU' | 'INCONNUE';

@@ -1,6 +1,13 @@
 import { provideHttpClient, withFetch } from '@angular/common/http';
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideRouter } from '@angular/router';
+import { RAFRAICHISSEUR_SESSION } from './core/auth/jeton-acces';
+import { ServiceAuthentification } from './core/auth/service-authentification';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -8,5 +15,14 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withFetch()),
+    {
+      provide: RAFRAICHISSEUR_SESSION,
+      useFactory: () => {
+        const auth = inject(ServiceAuthentification);
+        return () => auth.rafraichir();
+      },
+    },
+    // La session est restaurée (cookie de rafraîchissement) avant le premier affichage.
+    provideAppInitializer(() => inject(ServiceAuthentification).restaurer()),
   ],
 };

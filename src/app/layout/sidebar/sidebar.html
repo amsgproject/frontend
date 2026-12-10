@@ -33,7 +33,7 @@
 
   <!-- Navigation Sections -->
   <nav aria-label="Navigation principale" class="flex-1 space-y-5 overflow-y-auto pr-0.5">
-    @for (section of sections; track section.title ?? 'primary') {
+    @for (section of sections(); track section.title ?? 'primary') {
       <div>
         @if (section.title) {
           <p
@@ -82,19 +82,30 @@
           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FDBA74] via-[#FB7185] to-[#8B5CF6] text-[11px] font-semibold text-white ring-2 ring-white"
           aria-hidden="true"
         >
-          AD
+          {{ initiales() }}
         </div>
         <div class="min-w-0">
           <p class="truncate text-[12.5px] leading-tight font-semibold text-[#111827]">
-            Administrateur
+            {{ nomComplet() }}
           </p>
-          <p class="truncate text-[11px] leading-tight text-[#9CA3AF]">admin&#64;ecole.com</p>
+          <p class="truncate text-[11px] leading-tight text-[#9CA3AF]">
+            {{ utilisateur()?.email }}
+          </p>
         </div>
       </div>
+
+      <a
+        routerLink="/changer-mot-de-passe"
+        aria-label="Changer mon mot de passe"
+        class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] transition-colors hover:bg-[#ECEEF2]/70 hover:text-[#374151]"
+      >
+        <app-ui-icon name="key" [size]="15" />
+      </a>
 
       <button
         type="button"
         aria-label="Se déconnecter"
+        (click)="deconnecter()"
         class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] transition-colors hover:bg-[#ECEEF2]/70 hover:text-[#374151]"
       >
         <app-ui-icon name="logout" [size]="15" />

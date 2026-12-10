@@ -10,7 +10,12 @@
       <button type="button" class="bouton-icone" aria-label="Actualiser" (click)="charger()">
         <app-ui-icon name="refresh" [size]="17" />
       </button>
-      <button type="button" class="bouton-principal" (click)="ouvrir({ type: 'creation' })">
+      <button
+        *appPeut="['create', 'Utilisateur']"
+        type="button"
+        class="bouton-principal"
+        (click)="ouvrir({ type: 'creation' })"
+      >
         <app-ui-icon name="plus-circle" [size]="15" />
         {{ textes.ajouter }}
       </button>
@@ -134,6 +139,7 @@
                     <app-ui-icon name="eye" [size]="15" />
                   </a>
                   <app-actions-utilisateur
+                    *appPeut="['update', 'Utilisateur']"
                     [utilisateur]="utilisateur"
                     [titreModification]="textes.modification"
                     [compact]="true"
