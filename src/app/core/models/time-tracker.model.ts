@@ -62,7 +62,13 @@ export type IconName =
   | 'copy'
   | 'menu'
   | 'x'
-  | 'arrow-right';
+  | 'arrow-right'
+  | 'book'
+  | 'link'
+  | 'qr-code'
+  | 'check-circle'
+  | 'x-circle'
+  | 'receipt';
 
 export interface NavItem {
   label: string;

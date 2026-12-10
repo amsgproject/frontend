@@ -14,27 +14,30 @@ export class Sidebar {
 
   protected readonly sections: NavSection[] = [
     {
+      items: [{ label: 'Tableau de bord', route: '/dashboard', icon: 'dashboard' }],
+    },
+    {
+      title: 'GESTION',
       items: [
-        { label: 'Timesheet', route: '/timesheet', icon: 'timesheet' },
-        { label: 'Time tracker', route: '/time-tracker', icon: 'clock' },
-        { label: 'Calendar', route: '/calendar', icon: 'calendar' },
+        { label: 'Professeurs', route: '/professeurs', icon: 'clients' },
+        { label: 'Cours', route: '/cours', icon: 'book' },
+        { label: 'Classes', route: '/classes', icon: 'teams' },
+        { label: 'Affectations', route: '/affectations', icon: 'link' },
       ],
     },
     {
-      title: 'ANALYZE',
+      title: 'POINTAGE',
       items: [
-        { label: 'Dashboard', route: '/dashboard', icon: 'dashboard' },
-        { label: 'Reports', route: '/reports', icon: 'reports' },
+        { label: 'Séances', route: '/seances', icon: 'calendar' },
+        { label: 'Pointages', route: '/pointages', icon: 'check-circle' },
+        { label: 'Bornes', route: '/bornes', icon: 'qr-code' },
       ],
     },
     {
-      title: 'MANAGE',
+      title: 'ADMINISTRATION',
       items: [
-        { label: 'Projects', route: '/projects', icon: 'projects' },
-        { label: 'Teams', route: '/teams', icon: 'teams' },
-        { label: 'Clients', route: '/clients', icon: 'clients' },
-        { label: 'Tags', route: '/tags', icon: 'tags' },
-        { label: 'Settings', route: '/settings', icon: 'settings' },
+        { label: 'Facturation', route: '/facturation', icon: 'receipt' },
+        { label: 'Paramétrage', route: '/parametrage', icon: 'settings' },
       ],
     },
   ];

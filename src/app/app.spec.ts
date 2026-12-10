@@ -17,11 +17,14 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the workspace sidebar', async () => {
+  it('should render the navigation sidebar', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.textContent).toContain('Wecrafts.com');
-    expect(compiled.textContent).toContain('Time tracker');
+    expect(compiled.textContent).toContain('Time Tracker');
+    expect(compiled.textContent).toContain('Tableau de bord');
+    expect(compiled.textContent).toContain('Professeurs');
+    expect(compiled.textContent).toContain('Pointages');
+    expect(compiled.textContent).toContain('Facturation');
   });
 });

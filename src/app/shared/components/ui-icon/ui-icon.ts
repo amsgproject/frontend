@@ -151,6 +151,37 @@ import { IconName } from '../../../core/models/time-tracker.model';
           <line x1="18" y1="6" x2="6" y2="18" />
           <line x1="6" y1="6" x2="18" y2="18" />
         }
+        @case ('book') {
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+        }
+        @case ('link') {
+          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+        }
+        @case ('qr-code') {
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <path d="M14 14h3v3h-3z" />
+          <path d="M20 14v3" />
+          <path d="M14 20h3" />
+          <path d="M20 20h1" />
+        }
+        @case ('check-circle') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8.5 12.5 2.5 2.5 4.5-5" />
+        }
+        @case ('x-circle') {
+          <circle cx="12" cy="12" r="9" />
+          <path d="m9 9 6 6" />
+          <path d="m15 9-6 6" />
+        }
+        @case ('receipt') {
+          <path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z" />
+          <path d="M9 8h6" />
+          <path d="M9 12h6" />
+        }
         @case ('arrow-right') {
           <line x1="5" y1="12" x2="19" y2="12" />
           <polyline points="13 6 19 12 13 18" />

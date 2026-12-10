@@ -17,14 +17,14 @@
         </svg>
       </div>
       <div class="min-w-0">
-        <p class="truncate text-[11px] leading-tight font-medium text-[#9CA3AF]">Team</p>
-        <p class="truncate text-[13px] leading-tight font-semibold text-[#111827]">Wecrafts.com</p>
+        <p class="truncate text-[11px] leading-tight font-medium text-[#9CA3AF]">École</p>
+        <p class="truncate text-[13px] leading-tight font-semibold text-[#111827]">Time Tracker</p>
       </div>
     </div>
 
     <button
       type="button"
-      aria-label="Workspace options"
+      aria-label="Options"
       class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] transition-colors hover:bg-[#F3F4F6] hover:text-[#4B5563]"
     >
       <app-ui-icon name="more-vertical" [size]="15" />
@@ -32,7 +32,7 @@
   </div>
 
   <!-- Navigation Sections -->
-  <nav aria-label="Main navigation" class="flex-1 space-y-5 overflow-y-auto pr-0.5">
+  <nav aria-label="Navigation principale" class="flex-1 space-y-5 overflow-y-auto pr-0.5">
     @for (section of sections; track section.title ?? 'primary') {
       <div>
         @if (section.title) {
@@ -82,25 +82,25 @@
           class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#FDBA74] via-[#FB7185] to-[#8B5CF6] text-[11px] font-semibold text-white ring-2 ring-white"
           aria-hidden="true"
         >
-          PA
+          AD
         </div>
         <div class="min-w-0">
           <p class="truncate text-[12.5px] leading-tight font-semibold text-[#111827]">
-            Platon Aryfin
+            Administrateur
           </p>
-          <p class="truncate text-[11px] leading-tight text-[#9CA3AF]">platon&#64;wecrafts.com</p>
+          <p class="truncate text-[11px] leading-tight text-[#9CA3AF]">admin&#64;ecole.com</p>
         </div>
       </div>
 
       <button
         type="button"
-        aria-label="Sign out"
+        aria-label="Se déconnecter"
         class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] transition-colors hover:bg-[#ECEEF2]/70 hover:text-[#374151]"
       >
         <app-ui-icon name="logout" [size]="15" />
       </button>
     </div>
 
-    <p class="mt-3 px-1 text-[10.5px] text-[#9CA3AF]">&copy;2024 wecrafts.com</p>
+    <p class="mt-3 px-1 text-[10.5px] text-[#9CA3AF]">&copy;2026 Time Tracker</p>
   </div>
 </aside>
