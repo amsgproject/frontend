@@ -75,22 +75,22 @@ describe('UtilisateursService', () => {
     expect(envoye).toBe(true);
   });
 
-  it("n'envoie pas la fiche professeur à la modification", () => {
+  it("n'envoie la fiche professeur que si elle est renseignée", () => {
     executer.mockReturnValue(of({ modifierUtilisateur: utilisateur }));
+    const base = {
+      email: 'awa@ecole.sn',
+      prenom: 'Awa',
+      nom: 'Ndiaye',
+      role: 'PROFESSEUR',
+    } as const;
 
-    service
-      .modifier('u1', {
-        email: 'awa@ecole.sn',
-        prenom: 'Awa',
-        nom: 'Ndiaye',
-        role: 'PROFESSEUR',
-        professeur: { telephone: '77' },
-      })
-      .subscribe();
+    service.modifier('u1', base).subscribe();
+    service.modifier('u1', { ...base, professeur: { telephone: '770001122' } }).subscribe();
 
-    expect(executer.mock.calls[0][1]).toEqual({
+    expect(executer.mock.calls[0][1]).toEqual({ id: 'u1', entree: base });
+    expect(executer.mock.calls[1][1]).toEqual({
       id: 'u1',
-      entree: { email: 'awa@ecole.sn', prenom: 'Awa', nom: 'Ndiaye', role: 'PROFESSEUR' },
+      entree: { ...base, professeur: { telephone: '770001122' } },
     });
   });
 

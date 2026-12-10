@@ -16,3 +16,10 @@ export interface ResultatConnexion {
   expireDans: number;
   utilisateur: UtilisateurConnecte;
 }
+
+export interface SaisieProfil {
+  prenom?: string;
+  nom?: string;
+  email?: string;
+  motDePasseActuel?: string;
+}

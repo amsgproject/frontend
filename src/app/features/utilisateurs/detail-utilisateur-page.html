@@ -51,9 +51,9 @@
         </div>
       </div>
       <app-actions-utilisateur
-        *appPeut="['update', 'Utilisateur']"
         class="ml-auto"
         [utilisateur]="d"
+        [fiche]="d.professeur"
         [titreModification]="
           role === 'PROFESSEUR' ? 'Modifier le professeur' : 'Modifier le gestionnaire'
         "

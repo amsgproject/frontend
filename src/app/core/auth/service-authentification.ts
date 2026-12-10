@@ -11,7 +11,7 @@ import {
   throwError,
 } from 'rxjs';
 import { ClientGraphql } from '../api/client-graphql';
-import { ResultatConnexion, UtilisateurConnecte } from './auth.model';
+import { ResultatConnexion, SaisieProfil, UtilisateurConnecte } from './auth.model';
 import { StockageJeton } from './jeton-acces';
 
 const CHAMPS_SESSION = `
@@ -23,6 +23,11 @@ const CHAMPS_SESSION = `
 const MUTATION_CONNEXION = `
   mutation Connexion($entree: ConnexionInput!) {
     connexion(entree: $entree) { ${CHAMPS_SESSION} }
+  }`;
+
+const MUTATION_MODIFIER_PROFIL = `
+  mutation ($entree: ModifierMonProfilInput!) {
+    modifierMonProfil(entree: $entree) { id email prenom nom role doitChangerMotDePasse permissions }
   }`;
 
 const MUTATION_RAFRAICHIR = `mutation { rafraichirSession { ${CHAMPS_SESSION} } }`;
@@ -94,6 +99,18 @@ export class ServiceAuthentification {
       .pipe(
         tap((donnees) => this.appliquer(donnees.changerMonMotDePasse)),
         map((donnees) => donnees.changerMonMotDePasse.utilisateur),
+      );
+  }
+
+  /** Prénom, nom, e-mail ; le mot de passe actuel n'est exigé que pour changer d'e-mail. */
+  modifierMonProfil(saisie: SaisieProfil): Observable<UtilisateurConnecte> {
+    return this.client
+      .executer<{ modifierMonProfil: UtilisateurConnecte }>(MUTATION_MODIFIER_PROFIL, {
+        entree: saisie,
+      })
+      .pipe(
+        map((donnees) => donnees.modifierMonProfil),
+        tap((utilisateur) => this.utilisateur.set(utilisateur)),
       );
   }
 

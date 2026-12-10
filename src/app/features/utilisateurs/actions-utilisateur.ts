@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   inject,
   input,
   output,
@@ -9,11 +10,17 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
+import { ServicePermissions, SujetPermission } from '../../core/auth/service-permissions';
 import { ErreurApi } from '../../core/api/client-graphql';
 import { Modale } from '../../shared/components/modale/modale';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
 import { FormulaireUtilisateur } from './formulaire-utilisateur';
-import { ResultatEnvoiIdentifiants, SaisieUtilisateur, Utilisateur } from './utilisateurs.model';
+import {
+  FicheProfesseur,
+  ResultatEnvoiIdentifiants,
+  SaisieUtilisateur,
+  Utilisateur,
+} from './utilisateurs.model';
 import { UtilisateursService } from './utilisateurs.service';
 
 type ActionConfirmable = 'desactiver' | 'reactiver' | 'supprimer' | 'reinitialiser';
@@ -65,56 +72,62 @@ const TEXTES_CONFIRMATION: Record<
   template: `
     @let u = utilisateur();
     <div class="flex flex-wrap items-center gap-1.5" [class.justify-end]="compact()">
-      <button
-        type="button"
-        [class]="compact() ? 'bouton-icone' : 'bouton-secondaire'"
-        title="Modifier"
-        [attr.aria-label]="'Modifier ' + u.prenom + ' ' + u.nom"
-        (click)="ouvrir({ type: 'edition' })"
-      >
-        <app-ui-icon name="pencil" [size]="15" />
-        @if (!compact()) {
-          Modifier
-        }
-      </button>
-      <button
-        type="button"
-        [class]="compact() ? 'bouton-icone' : 'bouton-secondaire'"
-        title="Réinitialiser le mot de passe"
-        [attr.aria-label]="'Réinitialiser le mot de passe de ' + u.prenom + ' ' + u.nom"
-        (click)="ouvrir({ type: 'confirmation', action: 'reinitialiser' })"
-      >
-        <app-ui-icon name="key" [size]="15" />
-        @if (!compact()) {
-          Réinitialiser le mot de passe
-        }
-      </button>
-      <button
-        type="button"
-        [class]="compact() ? 'bouton-icone' : 'bouton-secondaire'"
-        [title]="u.actif ? 'Désactiver' : 'Réactiver'"
-        [attr.aria-label]="(u.actif ? 'Désactiver ' : 'Réactiver ') + u.prenom + ' ' + u.nom"
-        (click)="ouvrir({ type: 'confirmation', action: u.actif ? 'desactiver' : 'reactiver' })"
-      >
-        <app-ui-icon name="power" [size]="15" />
-        @if (!compact()) {
-          {{ u.actif ? 'Désactiver' : 'Réactiver' }}
-        }
-      </button>
-      <button
-        type="button"
-        [class]="
-          compact() ? 'bouton-icone hover:!text-rose-600' : 'bouton-secondaire !text-rose-600'
-        "
-        title="Supprimer"
-        [attr.aria-label]="'Supprimer ' + u.prenom + ' ' + u.nom"
-        (click)="ouvrir({ type: 'confirmation', action: 'supprimer' })"
-      >
-        <app-ui-icon name="trash" [size]="15" />
-        @if (!compact()) {
-          Supprimer
-        }
-      </button>
+      @if (peutModifier()) {
+        <button
+          type="button"
+          [class]="compact() ? 'bouton-icone' : 'bouton-secondaire'"
+          title="Modifier"
+          [attr.aria-label]="'Modifier ' + u.prenom + ' ' + u.nom"
+          (click)="ouvrir({ type: 'edition' })"
+        >
+          <app-ui-icon name="pencil" [size]="15" />
+          @if (!compact()) {
+            Modifier
+          }
+        </button>
+      }
+      @if (peutGerer()) {
+        <button
+          type="button"
+          [class]="compact() ? 'bouton-icone' : 'bouton-secondaire'"
+          title="Réinitialiser le mot de passe"
+          [attr.aria-label]="'Réinitialiser le mot de passe de ' + u.prenom + ' ' + u.nom"
+          (click)="ouvrir({ type: 'confirmation', action: 'reinitialiser' })"
+        >
+          <app-ui-icon name="key" [size]="15" />
+          @if (!compact()) {
+            Réinitialiser le mot de passe
+          }
+        </button>
+        <button
+          type="button"
+          [class]="compact() ? 'bouton-icone' : 'bouton-secondaire'"
+          [title]="u.actif ? 'Désactiver' : 'Réactiver'"
+          [attr.aria-label]="(u.actif ? 'Désactiver ' : 'Réactiver ') + u.prenom + ' ' + u.nom"
+          (click)="ouvrir({ type: 'confirmation', action: u.actif ? 'desactiver' : 'reactiver' })"
+        >
+          <app-ui-icon name="power" [size]="15" />
+          @if (!compact()) {
+            {{ u.actif ? 'Désactiver' : 'Réactiver' }}
+          }
+        </button>
+      }
+      @if (peutSupprimer()) {
+        <button
+          type="button"
+          [class]="
+            compact() ? 'bouton-icone hover:!text-rose-600' : 'bouton-secondaire !text-rose-600'
+          "
+          title="Supprimer"
+          [attr.aria-label]="'Supprimer ' + u.prenom + ' ' + u.nom"
+          (click)="ouvrir({ type: 'confirmation', action: 'supprimer' })"
+        >
+          <app-ui-icon name="trash" [size]="15" />
+          @if (!compact()) {
+            Supprimer
+          }
+        </button>
+      }
     </div>
 
     @if (dialogue(); as courant) {
@@ -124,6 +137,7 @@ const TEXTES_CONFIRMATION: Record<
             <app-formulaire-utilisateur
               [roleFixe]="u.role"
               [utilisateur]="u"
+              [fiche]="fiche()"
               [enCours]="operationEnCours()"
               [erreur]="erreurDialogue()"
               (enregistrer)="enregistrer($event)"
@@ -184,6 +198,16 @@ export class ActionsUtilisateur {
   readonly utilisateur = input.required<Utilisateur>();
   readonly titreModification = input("Modifier l'utilisateur");
   readonly compact = input(false);
+  /** Fiche déjà chargée (page de détail) : elle rend le téléphone modifiable. */
+  readonly fiche = input<FicheProfesseur | null>(null);
+
+  private readonly permissions = inject(ServicePermissions);
+  private readonly sujet = computed<SujetPermission>(() =>
+    this.utilisateur().role === 'PROFESSEUR' ? 'Professeur' : 'Utilisateur',
+  );
+  protected readonly peutModifier = computed(() => this.permissions.peut('update', this.sujet()));
+  protected readonly peutGerer = computed(() => this.permissions.peut('activer', this.sujet()));
+  protected readonly peutSupprimer = computed(() => this.permissions.peut('delete', this.sujet()));
 
   /** Émis après toute modification réussie : le parent recharge ses données. */
   readonly modifie = output<void>();

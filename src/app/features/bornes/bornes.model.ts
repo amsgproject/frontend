@@ -27,3 +27,10 @@ export const LIBELLES_STATUT: Record<StatutBorne, string> = {
   ACTIVE: 'Active',
   REVOQUEE: 'Révoquée',
 };
+
+export interface PageBornes {
+  elements: Borne[];
+  total: number;
+}
+
+export const TAILLE_PAGE_BORNES = 20;

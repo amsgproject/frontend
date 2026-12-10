@@ -16,6 +16,7 @@ import { FUSEAU_ECOLE } from '../../core/config/ecole';
 import { Modale } from '../../shared/components/modale/modale';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
 import { DirectivePeut } from '../../core/auth/directive-peut';
+import { SujetPermission } from '../../core/auth/service-permissions';
 import { ActionsUtilisateur } from './actions-utilisateur';
 import { FormulaireUtilisateur } from './formulaire-utilisateur';
 import {
@@ -99,6 +100,8 @@ export class UtilisateursPage implements OnInit {
   /** Rôle géré par cet écran, fourni par la route (professeurs ou gestionnaires). */
   protected readonly role = inject(ActivatedRoute).snapshot.data['role'] as Role;
   protected readonly textes = PROFILS[this.role] as TextesProfil;
+  protected readonly sujetCreation: SujetPermission =
+    this.role === 'PROFESSEUR' ? 'Professeur' : 'Utilisateur';
 
   protected readonly fuseau = FUSEAU_ECOLE;
 

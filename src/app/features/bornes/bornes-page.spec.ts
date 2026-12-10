@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, map, of, throwError } from 'rxjs';
 import { ErreurApi } from '../../core/api/client-graphql';
 import { Borne } from './bornes.model';
 import { BornesPage } from './bornes-page';
@@ -20,7 +20,15 @@ const borne = (surcharge: Partial<Borne> = {}): Borne => ({
 describe('BornesPage', () => {
   const creerPage = (lister: () => Observable<Borne[]>, extra: object = {}) => {
     TestBed.configureTestingModule({
-      providers: [{ provide: BornesService, useValue: { lister, ...extra } }],
+      providers: [
+        {
+          provide: BornesService,
+          useValue: {
+            lister: () => lister().pipe(map((elements) => ({ elements, total: elements.length }))),
+            ...extra,
+          },
+        },
+      ],
     });
     const fixture = TestBed.createComponent(BornesPage);
     fixture.detectChanges();
@@ -133,5 +141,29 @@ describe('BornesPage', () => {
     fixture.detectChanges();
 
     expect(texte(fixture)).toContain('ZX81KLMN');
+  });
+
+  it('pagine : affiche la page demandée et le total', () => {
+    const lister = vi.fn((page: number) =>
+      of({ elements: [borne({ id: `b${page}`, nom: `Borne page ${page}` })], total: 45 }),
+    );
+    TestBed.configureTestingModule({
+      providers: [{ provide: BornesService, useValue: { lister } }],
+    });
+    const fixture = TestBed.createComponent(BornesPage);
+    fixture.detectChanges();
+    const racine = fixture.nativeElement as HTMLElement;
+
+    expect(racine.textContent).toContain('45');
+    expect(racine.textContent).toContain('Page 1 sur 3');
+    expect(lister).toHaveBeenLastCalledWith(1, 20);
+
+    Array.from(racine.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Suivant'))!
+      .click();
+    fixture.detectChanges();
+
+    expect(lister).toHaveBeenLastCalledWith(2, 20);
+    expect(racine.textContent).toContain('Page 2 sur 3');
   });
 });

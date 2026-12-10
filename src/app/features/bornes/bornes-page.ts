@@ -4,6 +4,7 @@ import {
   Component,
   DestroyRef,
   OnInit,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -14,7 +15,7 @@ import { ErreurApi } from '../../core/api/client-graphql';
 import { FUSEAU_ECOLE } from '../../core/config/ecole';
 import { Modale } from '../../shared/components/modale/modale';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
-import { Borne, LIBELLES_STATUT, StatutBorne } from './bornes.model';
+import { Borne, LIBELLES_STATUT, StatutBorne, TAILLE_PAGE_BORNES } from './bornes.model';
 import { BornesService } from './bornes.service';
 
 type ActionConfirmable = 'regenerer' | 'revoquer' | 'supprimer';
@@ -66,6 +67,11 @@ export class BornesPage implements OnInit {
   });
 
   protected readonly bornes = signal<Borne[] | null>(null);
+  protected readonly page = signal(1);
+  protected readonly total = signal(0);
+  protected readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.total() / TAILLE_PAGE_BORNES)),
+  );
   protected readonly chargement = signal(true);
   protected readonly erreur = signal<string | null>(null);
   protected readonly dialogue = signal<Dialogue | null>(null);
@@ -82,11 +88,17 @@ export class BornesPage implements OnInit {
     this.chargement.set(true);
     this.erreur.set(null);
     this.service
-      .lister()
+      .lister(this.page(), TAILLE_PAGE_BORNES)
       .pipe(takeUntilDestroyed(this.destruction))
       .subscribe({
-        next: (bornes) => {
-          this.bornes.set(bornes);
+        next: (resultat) => {
+          if (resultat.elements.length === 0 && this.page() > 1) {
+            this.page.set(this.page() - 1);
+            this.charger();
+            return;
+          }
+          this.bornes.set(resultat.elements);
+          this.total.set(resultat.total);
           this.chargement.set(false);
         },
         error: (e: ErreurApi) => {
@@ -94,6 +106,11 @@ export class BornesPage implements OnInit {
           this.chargement.set(false);
         },
       });
+  }
+
+  protected changerPage(page: number): void {
+    this.page.set(Math.min(Math.max(1, page), this.totalPages()));
+    this.charger();
   }
 
   protected ouvrir(dialogue: Dialogue): void {

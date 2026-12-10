@@ -20,9 +20,13 @@ export interface Utilisateur {
   creeLe: string;
 }
 
+export interface FicheProfesseur {
+  telephone: string | null;
+}
+
 export interface DetailUtilisateur extends Utilisateur {
   modifieLe: string;
-  professeur: { telephone: string | null } | null;
+  professeur: FicheProfesseur | null;
 }
 
 export interface FiltreUtilisateurs {

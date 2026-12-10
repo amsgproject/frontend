@@ -22,8 +22,8 @@
       <h2 class="text-[13.5px] font-semibold text-[#111827]">Appareils</h2>
       @if (bornes(); as liste) {
         <p class="text-[12.5px] text-[#9CA3AF]">
-          <span class="tabular-nums font-semibold text-[#111827]">{{ liste.length }}</span>
-          {{ liste.length > 1 ? 'bornes' : 'borne' }}
+          <span class="tabular-nums font-semibold text-[#111827]">{{ total() }}</span>
+          {{ total() > 1 ? 'bornes' : 'borne' }}
         </p>
       }
     </div>
@@ -176,6 +176,30 @@
         }
       </div>
     </div>
+
+    @if (totalPages() > 1) {
+      <nav aria-label="Pagination" class="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          class="bouton-secondaire !h-8 !px-3"
+          [disabled]="page() <= 1"
+          (click)="changerPage(page() - 1)"
+        >
+          Précédent
+        </button>
+        <span class="tabular-nums text-[12.5px] text-[#6B7280]"
+          >Page {{ page() }} sur {{ totalPages() }}</span
+        >
+        <button
+          type="button"
+          class="bouton-secondaire !h-8 !px-3"
+          [disabled]="page() >= totalPages()"
+          (click)="changerPage(page() + 1)"
+        >
+          Suivant
+        </button>
+      </nav>
+    }
   </section>
 </div>
 

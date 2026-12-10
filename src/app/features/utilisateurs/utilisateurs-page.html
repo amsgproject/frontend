@@ -11,7 +11,7 @@
         <app-ui-icon name="refresh" [size]="17" />
       </button>
       <button
-        *appPeut="['create', 'Utilisateur']"
+        *appPeut="['create', sujetCreation]"
         type="button"
         class="bouton-principal"
         (click)="ouvrir({ type: 'creation' })"
@@ -139,7 +139,6 @@
                     <app-ui-icon name="eye" [size]="15" />
                   </a>
                   <app-actions-utilisateur
-                    *appPeut="['update', 'Utilisateur']"
                     [utilisateur]="utilisateur"
                     [titreModification]="textes.modification"
                     [compact]="true"

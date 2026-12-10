@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { ErreurApi } from '../../core/api/client-graphql';
+import { ServicePermissions } from '../../core/auth/service-permissions';
 import { ActionsUtilisateur } from './actions-utilisateur';
 import { Utilisateur } from './utilisateurs.model';
 import { UtilisateursService } from './utilisateurs.service';
@@ -33,6 +34,9 @@ class Hote {
 }
 
 describe('ActionsUtilisateur', () => {
+  let droitsAccordes = true;
+  beforeEach(() => (droitsAccordes = true));
+
   const service = {
     changerActivation: vi.fn(),
     reinitialiserMotDePasse: vi.fn(),
@@ -42,7 +46,10 @@ describe('ActionsUtilisateur', () => {
 
   const monter = () => {
     TestBed.configureTestingModule({
-      providers: [{ provide: UtilisateursService, useValue: service }],
+      providers: [
+        { provide: UtilisateursService, useValue: service },
+        { provide: ServicePermissions, useValue: { peut: () => droitsAccordes } },
+      ],
     });
     const fixture = TestBed.createComponent(Hote);
     fixture.detectChanges();
@@ -111,5 +118,12 @@ describe('ActionsUtilisateur', () => {
 
     expect(racine.textContent).toContain('Dernier administrateur');
     expect(fixture.componentInstance.supprimes).toBe(0);
+  });
+
+  it('masque les actions que le rôle connecté ne peut pas faire', () => {
+    droitsAccordes = false;
+    const { racine } = monter();
+
+    expect(racine.querySelectorAll('button').length).toBe(0);
   });
 });

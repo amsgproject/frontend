@@ -77,11 +77,11 @@ export class UtilisateursService {
   }
 
   modifier(id: string, saisie: SaisieUtilisateur): Observable<Utilisateur> {
-    const { email, prenom, nom, role } = saisie;
+    const { email, prenom, nom, role, professeur } = saisie;
     return this.client
       .executer<{ modifierUtilisateur: Utilisateur }>(REQUETE_MODIFIER, {
         id,
-        entree: { email, prenom, nom, role },
+        entree: { email, prenom, nom, role, ...(professeur && { professeur }) },
       })
       .pipe(map((donnees) => donnees.modifierUtilisateur));
   }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, output } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ROLES, Role, SaisieUtilisateur, Utilisateur } from './utilisateurs.model';
+import { FicheProfesseur, ROLES, Role, SaisieUtilisateur, Utilisateur } from './utilisateurs.model';
 
 @Component({
   selector: 'app-formulaire-utilisateur',
@@ -49,13 +49,16 @@ import { ROLES, Role, SaisieUtilisateur, Utilisateur } from './utilisateurs.mode
         </div>
       }
 
-      @if (estProfesseur() && !utilisateur()) {
+      @if (estProfesseur() && (!utilisateur() || fiche())) {
         <div class="rounded-xl border border-[#ECEEF2] bg-[#FAFAFB] p-3">
           <div>
             <label for="telephone" class="mb-1 block text-[12px] font-medium text-[#374151]"
               >Téléphone</label
             >
             <input id="telephone" formControlName="telephone" autocomplete="off" class="champ" />
+            @if (invalide('telephone')) {
+              <p class="mt-1 text-[11.5px] text-rose-600">Numéro invalide (8 à 15 chiffres).</p>
+            }
           </div>
         </div>
       }
@@ -77,6 +80,7 @@ import { ROLES, Role, SaisieUtilisateur, Utilisateur } from './utilisateurs.mode
 })
 export class FormulaireUtilisateur implements OnInit {
   readonly utilisateur = input<Utilisateur | null>(null);
+  readonly fiche = input<FicheProfesseur | null>(null);
   readonly roleFixe = input<Role | null>(null);
   readonly enCours = input(false);
   readonly erreur = input<string | null>(null);
@@ -89,12 +93,16 @@ export class FormulaireUtilisateur implements OnInit {
     nom: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
     email: ['', [Validators.required, Validators.email]],
     role: ['PROFESSEUR' as Role],
-    telephone: [''],
+    telephone: ['', Validators.pattern(/^\+?[\d\s.()-]{8,20}$|^$/)],
   });
 
   ngOnInit(): void {
     const existant = this.utilisateur();
     if (existant) this.formulaire.patchValue(existant);
+    const fiche = this.fiche();
+    if (fiche) {
+      this.formulaire.patchValue({ telephone: fiche.telephone ?? '' });
+    }
     const roleFixe = this.roleFixe();
     if (roleFixe) this.formulaire.controls.role.setValue(roleFixe);
   }
@@ -120,7 +128,8 @@ export class FormulaireUtilisateur implements OnInit {
       email: email.trim(),
       role,
     };
-    if (!this.utilisateur() && role === 'PROFESSEUR' && telephone.trim()) {
+    const avecFiche = role === 'PROFESSEUR' && (!this.utilisateur() || this.fiche());
+    if (avecFiche && telephone.trim()) {
       saisie.professeur = { telephone: telephone.trim() };
     }
     this.enregistrer.emit(saisie);

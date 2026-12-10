@@ -1,59 +1,259 @@
-# TimeTrackerWebApp
+# time-tracker-web-app
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Application web (ordinateur et téléphone) du **système de gestion des pointages des professeurs** (projet Master 1 GL). Elle consomme l'API GraphQL du dépôt `time-tracker-api`, qui doit être démarrée pour que l'application fonctionne.
 
-## Development server
+## Sommaire
 
-To start a local development server, run:
+1. Technologies et dépendances
+2. Lancer le projet
+3. Configuration
+4. Utiliser l'application
+5. Authentification côté front
+6. Rôles et permissions
+7. Structure du code
+8. Règles à respecter
+9. Tests et qualité
+10. Construire pour la production
+11. État d'avancement
+
+## 1. Technologies et dépendances
+
+| Besoin                  | Outil                                                  |
+| ----------------------- | ------------------------------------------------------ |
+| Framework               | Angular 22, composants autonomes (standalone), signaux |
+| Langage                 | TypeScript 6 (strict)                                  |
+| Style                   | Tailwind CSS 4                                         |
+| Permissions             | CASL (`@casl/ability`)                                 |
+| Tests                   | Vitest avec jsdom                                      |
+| Qualité                 | ESLint (angular-eslint), Prettier                      |
+| Gestionnaire de paquets | npm 11                                                 |
+
+### Dépendances d'exécution
+
+| Paquet                                                                       | Version      | Pourquoi                                      |
+| ---------------------------------------------------------------------------- | ------------ | --------------------------------------------- |
+| `@angular/common`, `core`, `compiler`, `forms`, `platform-browser`, `router` | ^22.3        | cœur d'Angular, formulaires réactifs, routage |
+| `@casl/ability`                                                              | 7.1.4 (figé) | mêmes règles de permissions que l'API         |
+| `rxjs`                                                                       | ~7.8         | flux de données (requêtes HTTP)               |
+| `tslib`                                                                      | ^2.3         | requis par TypeScript                         |
+
+### Dépendances de développement
+
+| Paquet                                                                                                | Rôle                        |
+| ----------------------------------------------------------------------------------------------------- | --------------------------- |
+| `@angular/cli`, `@angular/build`, `@angular/compiler-cli`                                             | commandes `ng`, compilation |
+| `typescript` ~6.0                                                                                     | compilateur                 |
+| `tailwindcss` ^4.1, `@tailwindcss/postcss`, `postcss`                                                 | style                       |
+| `vitest` ^5, `jsdom` ^31                                                                              | tests unitaires             |
+| `eslint` ^10, `angular-eslint` 22.8, `typescript-eslint` 8.72, `@eslint/js`, `eslint-config-prettier` | analyse statique            |
+| `prettier` ^3.8                                                                                       | formatage                   |
+
+Pas de bibliothèque de composants externe : les composants (modale, icônes, interrupteur, cadre d'authentification) sont dans `src/app/shared`.
+
+### Ajouter une dépendance
+
+- Prévenir l'équipe avant et justifier le besoin.
+- Installer en version exacte pour les paquets sensibles : `npm install --save-exact --ignore-scripts <paquet>`.
+- Lancer `npm test`, `npm run lint` et `npm run build`.
+- Commiter `package.json` et `package-lock.json` ensemble, et mettre à jour les tableaux ci-dessus.
+
+## 2. Lancer le projet
+
+### Prérequis
+
+- Node.js 20 ou plus (testé avec Node 24) et npm
+- L'API `time-tracker-api` démarrée (voir son README) avec `ORIGINES_AUTORISEES` contenant `http://localhost:4200`
+
+### Installation et démarrage
 
 ```bash
-ng serve
+npm install
+npm start          # équivalent de ng serve
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+L'application est servie sur `http://localhost:4200` et se recharge à chaque modification. Si le port 4200 est occupé : `npx ng serve --port 4300` (penser alors à ajouter cette origine dans `ORIGINES_AUTORISEES` de l'API).
 
-## Code scaffolding
+### Ordre de démarrage complet
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+1. Base de données : `docker compose up -d` dans `time-tracker-api`.
+2. API : `npm run start:dev` dans `time-tracker-api`, avec `ADMIN_EMAIL` renseigné dans son `.env` (le mot de passe temporaire est envoyé par courriel ou écrit dans les logs de l'API).
+3. Front : `npm start` dans ce dépôt, puis ouvrir `http://localhost:4200` et se connecter.
+
+## 3. Configuration
+
+L'adresse de l'API est le jeton `URL_API` de `src/app/core/api/client-graphql.ts`, par défaut `http://localhost:3000/graphql`. Pour un autre environnement, fournir une autre valeur dans `src/app/app.config.ts` :
+
+```ts
+{ provide: URL_API, useValue: 'https://api.mon-ecole.sn/graphql' }
+```
+
+Le fuseau horaire de l'école est dans `src/app/core/config/ecole.ts`.
+
+Le front et l'API doivent être servis depuis le même site (même domaine enregistrable) : le cookie de session est `SameSite=Strict`.
+
+## 4. Utiliser l'application
+
+| Page                                                                       | Adresse                       | Accès                                                                |
+| -------------------------------------------------------------------------- | ----------------------------- | -------------------------------------------------------------------- |
+| Connexion                                                                  | `/connexion`                  | visiteur                                                             |
+| Mot de passe oublié                                                        | `/mot-de-passe-oublie`        | visiteur                                                             |
+| Nouveau mot de passe (lien reçu par courriel)                              | `/reinitialiser-mot-de-passe` | visiteur                                                             |
+| Profil (informations, mot de passe)                                        | `/mon-profil`                 | connecté                                                             |
+| Changement obligatoire du mot de passe                                     | `/changer-mot-de-passe`       | connecté, premier accès                                              |
+| Tableau de bord                                                            | `/dashboard`                  | connecté                                                             |
+| Professeurs (liste, fiche, création, modification)                         | `/professeurs`                | admin ; gestionnaire (crée et modifie, sans supprimer ni désactiver) |
+| Gestionnaires (liste et fiche)                                             | `/gestionnaires`              | admin                                                                |
+| Bornes                                                                     | `/bornes`                     | admin                                                                |
+| Cours, classes, affectations, séances, pointages, facturation, paramétrage | `/cours`, `/classes`, ...     | selon les droits ; pages en préparation                              |
+
+Première connexion d'un compte créé par un administrateur : le mot de passe reçu est temporaire, l'application impose d'en choisir un nouveau (12 caractères minimum, sans le nom ni l'e-mail). L'ancien mot de passe n'est pas redemandé à ce moment-là.
+
+## 5. Authentification côté front
+
+- Le jeton d'accès (JWT, 15 minutes) est gardé **en mémoire** dans `StockageJeton` : jamais en `localStorage` ni `sessionStorage`.
+- La session survit au rechargement de la page grâce au cookie `HttpOnly` posé par l'API. Au démarrage, `ServiceAuthentification.restaurer()` demande un nouveau jeton avant le premier affichage.
+- `ClientGraphql` ajoute `Authorization: Bearer` et `withCredentials: true` à chaque appel. Sur une erreur `NON_AUTHENTIFIE`, il renouvelle la session une seule fois (même si plusieurs appels échouent ensemble) puis rejoue la requête.
+- Si le renouvellement échoue ou si l'utilisateur se déconnecte, la coque de l'application renvoie vers `/connexion`.
+- `connexion` accepte `?retour=/page` pour revenir où l'on était ; seules les adresses internes sont acceptées.
+- Le jeton de réinitialisation est lu dans le fragment de l'URL (`#jeton=...`) puis retiré de la barre d'adresse.
+- Le front n'est jamais l'autorité : masquer un bouton est un confort, l'API refuse de toute façon une action interdite.
+
+## 6. Rôles et permissions
+
+L'API envoie les règles CASL de l'utilisateur dans `moi.permissions`. `ServicePermissions` les charge et répond à `peut('read', 'Professeur')`.
+
+| Où           | Comment                                                                           |
+| ------------ | --------------------------------------------------------------------------------- |
+| Routes       | `canActivate: [gardePermission('read', 'Professeur')]`                            |
+| Menu latéral | chaque entrée porte un `droit` ; les entrées interdites disparaissent             |
+| Modèles HTML | `*appPeut="['create', 'Utilisateur']"` n'affiche l'élément que si le droit existe |
+
+Gardes disponibles (`src/app/core/auth/gardes.ts`) : `gardeAuthentifie` (connecté et mot de passe définitif), `gardeConnecte` (connecté, même avec mot de passe temporaire), `gardeInvite` (réservé aux visiteurs), `gardePermission`.
+
+Les rôles sont `ADMIN`, `GESTIONNAIRE` et `PROFESSEUR`. La matrice complète est décrite dans le README de l'API.
+
+## 7. Structure du code
+
+```
+src/app/
+  app.ts, app.config.ts, app.routes.ts    racine, configuration, routes
+  core/                                   services transverses
+    api/                                  ClientGraphql, codes d'erreur, messages d'erreur
+    auth/                                 session, jeton, permissions, gardes, directive
+    config/                               fuseau de l'école
+    models/                               modèles partagés (menu)
+  layout/
+    coque/                                cadre de l'application connectée
+    sidebar/                              menu latéral (utilisateur, déconnexion, droits)
+  shared/components/                      composants réutilisables (modale, icônes...)
+  features/                               une fonctionnalité par dossier
+    auth/                                 connexion, mot de passe oublié, réinitialisation, changement
+    utilisateurs/                         professeurs et gestionnaires
+    bornes/                               appareils de pointage
+    dashboard/                            tableau de bord
+```
+
+Chaque fonctionnalité contient sa page, son service d'accès à l'API, son modèle et ses tests.
+
+## 8. Règles à respecter
+
+Ces règles s'appliquent à tout le monde. Une Pull Request qui les enfreint est refusée en relecture.
+
+### Règles métier côté front
+
+- **Le front n'est jamais l'autorité** : il ne calcule ni la fenêtre de pointage, ni un montant, ni un droit. Il affiche ce que l'API décide. La fenêtre de pointage est un paramètre de l'école, jamais écrite dans le code du front.
+- **Soft delete** : une « suppression » appelle une mutation de l'API qui marque l'élément comme supprimé ; l'interface ne suppose jamais qu'une donnée disparaît physiquement.
+- **Aucune clé de paramètre en dur** : l'écran de paramétrage est construit à partir de ce que l'API fournit.
+- **Les montants** sont des chaînes décimales affichées telles quelles, jamais manipulées en nombres à virgule flottante.
+
+### Listes et données
+
+- **Toute liste affichée est paginée** : le front demande `page` et `taillePage` à l'API et affiche « Précédent », « Suivant » et « Page X sur Y » (voir `utilisateurs-page` et `bornes-page`). Ne jamais charger « tout » en une fois.
+- Chaque écran gère quatre états : **chargement, vide, erreur, données**.
+- Les appels GraphQL passent toujours par `ClientGraphql`, jamais par un `HttpClient` direct.
+- Une erreur de l'API porte un `code` stable : afficher `messageErreur(erreur)`, jamais un message technique brut.
+- Types GraphQL écrits à la main pour l'instant dans les fichiers `*.model.ts` ; la génération automatique (graphql-codegen) est prévue.
+- Les dates s'affichent dans le fuseau de l'école, pas celui du navigateur.
+
+### Sécurité
+
+- Le jeton d'accès reste en mémoire : jamais dans `localStorage`, `sessionStorage` ni dans l'URL.
+- Aucun secret ni donnée sensible dans le code.
+- Masquer un bouton est un confort : utiliser `*appPeut` ou `ServicePermissions`, jamais un test de rôle écrit en dur. L'API refuse de toute façon une action interdite.
+- Les redirections après connexion n'acceptent que des adresses internes.
+
+### Architecture et code
+
+- Composants autonomes (`standalone`), `ChangeDetectionStrategy.OnPush`, signaux, nouvelle syntaxe de contrôle (`@if`, `@for`), `inject()`.
+- Pas de `any`. TypeScript strict.
+- Une fonctionnalité par dossier dans `features/`, chargée à la demande (`loadComponent`). **Pas d'import d'une fonctionnalité depuis une autre** : ce qui est partagé va dans `core/` ou `shared/`.
+- Textes de l'interface en français. Noms du domaine en français, noms techniques en anglais.
+- Fichiers en `kebab-case`, une page par fichier `xxx-page.ts`, un service d'API par fonctionnalité, un `.spec.ts` voisin pour chaque page et chaque service.
+- Écrans utilisables sur ordinateur et sur téléphone.
+- Charte : thème orange du menu (`from-[#FF7838] to-[#F2551C]`) et classes communes (`bouton-principal`, `bouton-secondaire`, `champ`) de `src/styles.css`.
+- Accessibilité : un `label` lié à chaque champ, un `aria-label` sur les boutons-icônes, `role="alert"` pour les erreurs, `role="tablist"` pour les onglets.
+- La borne de pointage n'exige aucune connexion humaine (appairage une fois, puis jeton d'appareil) : l'écran `/borne` reste à construire.
+- Pas de cache des requêtes GraphQL dans un service worker.
+- Ne pas lancer `prettier --write` sur tout `src` : il reformate les fichiers des autres. Le lancer sur les fichiers modifiés.
+
+### Tests
+
+- Les tests d'une page vérifient les états, les actions et les messages affichés.
+- Rien n'est terminé tant que `npm test`, `npm run lint` et `npm run build` ne passent pas.
+
+### Dépendances
+
+- Prévenir l'équipe avant d'en ajouter une et justifier le besoin.
+- Pour une dépendance sensible : `npm install --save-exact --ignore-scripts <paquet>`.
+- Commiter `package.json` et `package-lock.json` ensemble, et mettre à jour les tableaux de la section 1.
+
+### Liste de contrôle avant une Pull Request
+
+1. Chaque liste affichée est paginée.
+2. Les quatre états sont gérés.
+3. Aucune règle métier ni valeur de paramètre en dur.
+4. Actions masquées selon les droits (`*appPeut`), l'API reste l'autorité.
+5. Textes en français, écran utilisable sur téléphone.
+6. Tests, lint et build passent. Le README est à jour si le comportement change.
+
+### Git
+
+- Branches `feature/...` créées depuis `develop`, fusionnées par Pull Request relue par un autre membre.
+- Commits en français au format Conventional Commits (`feat:`, `fix:`, `chore:`, `test:`).
+- Les notes personnelles sont rangées dans `docs-perso/`, ignoré par Git.
+
+## 9. Tests et qualité
 
 ```bash
-ng generate component component-name
+npm test                    # Vitest en mode interactif
+npx ng test --watch=false   # une seule exécution (CI)
+npm run lint                # ESLint
+npm run format:check        # vérification Prettier
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- Chaque page et chaque service ont un fichier `.spec.ts` voisin.
+- Les tests d'une page vérifient les états (chargement, vide, erreur), les actions et les messages affichés.
+- Une fonctionnalité n'est terminée que si `npm test`, `npm run lint` et `npm run build` passent.
+
+## 10. Construire pour la production
 
 ```bash
-ng generate --help
+npm run build
 ```
 
-## Building
+Les fichiers sont produits dans `dist/time-tracker-web-app`. Les servir avec n'importe quel serveur de fichiers statiques, avec une règle de repli vers `index.html` pour que les routes (`/connexion`, `/professeurs`...) fonctionnent au rechargement. Penser à fournir l'adresse de l'API de production (section 3) et à servir le tout en HTTPS.
 
-To build the project run:
+## 11. État d'avancement
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+| Fonctionnalité                                                                                 | État      |
+| ---------------------------------------------------------------------------------------------- | --------- |
+| Connexion, session, mot de passe oublié, changement de mot de passe                            | faite     |
+| Menu et routes selon les rôles                                                                 | fait      |
+| Professeurs et gestionnaires (liste, fiche, création, modification) | fait      |
+| Mon profil                                                                                     | fait      |
+| Bornes (liste paginée, création, code d'appairage, révocation)                                 | fait      |
+| Tableau de bord                                                                                | page vide |
+| Cours, classes, affectations, séances                                                          | à faire   |
+| Pointage                                                                                       | à faire   |
+| Facturation mensuelle                                                                          | à faire   |
+| Paramétrage                                                                                    | à faire   |

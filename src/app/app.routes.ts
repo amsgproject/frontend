@@ -49,6 +49,11 @@ export const routes: Routes = [
     canActivate: [gardeAuthentifie],
     children: [
       { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      {
+        path: 'mon-profil',
+        loadComponent: () => import('./features/profil/profil-page').then((m) => m.ProfilPage),
+        title: `Profil — ${APP_NAME}`,
+      },
 
       { path: 'dashboard', component: Dashboard, title: `Tableau de bord — ${APP_NAME}` },
       { ...placeholder('cours', 'Cours'), canActivate: [gardePermission('read', 'Cours')] },
