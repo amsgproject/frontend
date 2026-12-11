@@ -126,9 +126,7 @@
                       </button>
                     </div>
                   } @else {
-                    <p class="text-[12px] text-[#9CA3AF]">
-                      {{ terminal.status === 'PENDING' ? 'Code indisponible' : '—' }}
-                    </p>
+                    <p class="text-[12px] text-[#9CA3AF]">—</p>
                   }
                 </div>
 
@@ -142,6 +140,17 @@
                 </p>
 
                 <div class="flex items-center justify-end gap-0.5">
+                  @if (terminal.status === 'ACTIVE') {
+                    <button
+                      type="button"
+                      class="bouton-icone"
+                      title="Déconnecter"
+                      aria-label="Déconnecter {{ terminal.name }}"
+                      (click)="open({ type: 'confirmation', action: 'disconnect', terminal })"
+                    >
+                      <app-ui-icon name="x" [size]="15" />
+                    </button>
+                  }
                   @if (terminal.status !== 'REVOKED') {
                     <button
                       type="button"

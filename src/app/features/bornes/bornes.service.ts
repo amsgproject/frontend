@@ -26,6 +26,8 @@ const REGENERATE_QUERY = `
     regeneratePairingCode(id: $id) { pairingCode terminal { ${FIELDS} } }
   }`;
 
+const DISCONNECT_QUERY = `mutation ($id: ID!) { disconnectTerminal(id: $id) { ${FIELDS} } }`;
+
 const REVOKE_QUERY = `mutation ($id: ID!) { revokeTerminal(id: $id) { ${FIELDS} } }`;
 
 const DELETE_QUERY = `mutation ($id: ID!) { deleteTerminal(id: $id) { id } }`;
@@ -50,6 +52,12 @@ export class TerminalsService {
     return this.client
       .run<{ regeneratePairingCode: TerminalWithCode }>(REGENERATE_QUERY, { id })
       .pipe(map((data) => data.regeneratePairingCode));
+  }
+
+  disconnect(id: string): Observable<Terminal> {
+    return this.client
+      .run<{ disconnectTerminal: Terminal }>(DISCONNECT_QUERY, { id })
+      .pipe(map((data) => data.disconnectTerminal));
   }
 
   revoke(id: string): Observable<Terminal> {

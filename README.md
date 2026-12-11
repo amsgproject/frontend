@@ -113,7 +113,7 @@ Ouverte sur l'appareil de pointage, elle n'a ni menu ni compte utilisateur :
 1. Sans session, elle demande le code d'appairage (8 caractères, sensible à la casse) donné par l'administrateur dans la page Bornes.
 2. L'API répond en posant un cookie HttpOnly : le code JavaScript ne voit jamais le jeton de la borne.
 3. La page affiche ensuite uniquement le QR, avec le nom et l'emplacement de la borne. Elle le redemande à l'API à chaque rotation, d'après le temps restant calculé par le serveur (l'horloge de l'appareil ne compte pas).
-4. Si l'API répond `TERMINAL_SESSION_INVALID` (session expirée, borne révoquée, code régénéré), la page revient à la saisie du code avec un message. Une coupure réseau brève garde le QR affiché jusqu'à son expiration, puis le masque et réessaie toutes les 5 secondes.
+4. Si l'API répond `TERMINAL_SESSION_INVALID` (borne déconnectée ou révoquée depuis la page Bornes, code régénéré, ou plus aucune activité pendant 7 jours), la page revient à la saisie du code avec un message. Une coupure réseau brève garde le QR affiché jusqu'à son expiration, puis le masque et réessaie toutes les 5 secondes.
 
 Les durées (rotation, session, inactivité) se règlent dans l'API, jamais ici.
 
@@ -305,16 +305,16 @@ Dans Coolify, changer l'étiquette de l'application pour `sha-<commit précéden
 
 ## 11. État d'avancement
 
-| Fonctionnalité                                                      | État      |
-| ------------------------------------------------------------------- | --------- |
-| Connexion, session, mot de passe oublié, changement de mot de passe | faite     |
-| Menu et routes selon les rôles                                      | fait      |
-| Professeurs et gestionnaires (liste, fiche, création, modification) | fait      |
-| Mon profil                                                          | fait      |
-| Bornes (liste paginée, création, code d'appairage, révocation)      | fait      |
-| Page `/borne` (saisie du code, QR tournant, retour à la saisie)     | fait      |
-| Tableau de bord                                                     | page vide |
-| Cours, classes, affectations, séances                               | à faire   |
-| Pointage                                                            | à faire   |
-| Facturation mensuelle                                               | à faire   |
-| Paramétrage                                                         | à faire   |
+| Fonctionnalité                                                                          | État      |
+| --------------------------------------------------------------------------------------- | --------- |
+| Connexion, session, mot de passe oublié, changement de mot de passe                     | faite     |
+| Menu et routes selon les rôles                                                          | fait      |
+| Professeurs et gestionnaires (liste, fiche, création, modification)                     | fait      |
+| Mon profil                                                                              | fait      |
+| Bornes (liste paginée, création, code d'appairage consultable, déconnexion, révocation) | fait      |
+| Page `/borne` (saisie du code, QR tournant, retour à la saisie)                         | fait      |
+| Tableau de bord                                                                         | page vide |
+| Cours, classes, affectations, séances                                                   | à faire   |
+| Pointage                                                                                | à faire   |
+| Facturation mensuelle                                                                   | à faire   |
+| Paramétrage                                                                             | à faire   |

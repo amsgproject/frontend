@@ -125,7 +125,7 @@ describe('BornesPage', () => {
           online: false,
           pairingCode: 'ZX81KLMN',
         }),
-        terminal({ id: 'b2', name: 'Ancienne', status: 'PENDING', online: false }),
+        terminal({ id: 'b2', name: 'Ancienne', status: 'REVOKED', online: false }),
       ]),
     );
     const racine = fixture.nativeElement as HTMLElement;
@@ -133,7 +133,7 @@ describe('BornesPage', () => {
     expect(text(fixture)).toContain('Code');
     expect(text(fixture)).toContain('••••••••');
     expect(text(fixture)).not.toContain('ZX81KLMN');
-    expect(text(fixture)).toContain('Code indisponible');
+    expect(text(fixture)).not.toContain('Code indisponible');
 
     racine
       .querySelector<HTMLElement>('button[aria-label="Afficher le code de Entrée principale"]')
@@ -141,6 +141,46 @@ describe('BornesPage', () => {
     fixture.detectChanges();
 
     expect(text(fixture)).toContain('ZX81KLMN');
+  });
+
+  it('garde le code consultable une fois la borne connectée', () => {
+    const fixture = createPage(() => of([terminal({ pairingCode: 'ZX81KLMN' })]));
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLElement>('button[aria-label="Afficher le code de Entrée principale"]')
+      ?.click();
+    fixture.detectChanges();
+
+    expect(text(fixture)).toContain('ZX81KLMN');
+  });
+
+  it('propose « Déconnecter » seulement pour une borne connectée', () => {
+    const fixture = createPage(() =>
+      of([terminal(), terminal({ id: 'b2', name: 'Attente', status: 'PENDING', online: false })]),
+    );
+
+    const libelles = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).map((b) => b.getAttribute('aria-label') ?? '');
+
+    expect(libelles).toContain('Déconnecter Entrée principale');
+    expect(libelles).not.toContain('Déconnecter Attente');
+  });
+
+  it('déconnecte la borne après confirmation et recharge la liste', () => {
+    const disconnect = vi.fn().mockReturnValue(of(terminal({ status: 'PENDING' })));
+    const list = vi.fn().mockReturnValue(of([terminal()]));
+    const fixture = createPage(list, { disconnect });
+    const page = fixture.componentInstance as unknown as {
+      open: (d: unknown) => void;
+      runAction: () => void;
+    };
+
+    page.open({ type: 'confirmation', action: 'disconnect', terminal: terminal() });
+    page.runAction();
+
+    expect(disconnect).toHaveBeenCalledWith('b1');
+    expect(list).toHaveBeenCalledTimes(2);
   });
 
   it('pagine : affiche la page demandée et le total', () => {

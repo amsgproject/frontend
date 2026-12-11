@@ -18,7 +18,7 @@ import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
 import { Terminal, STATUS_LABELS, TerminalStatus, TERMINALS_PAGE_SIZE } from './bornes.model';
 import { TerminalsService } from './bornes.service';
 
-type ActionConfirmable = 'regenerate' | 'revoke' | 'delete';
+type ActionConfirmable = 'regenerate' | 'disconnect' | 'revoke' | 'delete';
 
 type Dialogue =
   { type: 'creation' } | { type: 'confirmation'; action: ActionConfirmable; terminal: Terminal };
@@ -32,6 +32,13 @@ const TEXTES_CONFIRMATION: Record<
     bouton: 'Générer un code',
     message: (b) =>
       `Un nouveau code sera généré pour « ${b.name} ». L'appareil actuel, s'il y en a un, perdra son accès immédiatement.`,
+    danger: false,
+  },
+  disconnect: {
+    titre: 'Déconnecter la borne',
+    bouton: 'Déconnecter',
+    message: (b) =>
+      `« ${b.name} » sera déconnectée immédiatement et reviendra à l'écran de saisie du code. Son code reste valable : elle pourra être reconnectée avec.`,
     danger: false,
   },
   revoke: {
@@ -174,8 +181,12 @@ export class TerminalsPage implements OnInit {
       });
       return;
     }
-    const operation: Observable<unknown> =
-      action === 'revoke' ? this.service.revoke(terminal.id) : this.service.delete(terminal.id);
+    const operations: Record<'disconnect' | 'revoke' | 'delete', () => Observable<unknown>> = {
+      disconnect: () => this.service.disconnect(terminal.id),
+      revoke: () => this.service.revoke(terminal.id),
+      delete: () => this.service.delete(terminal.id),
+    };
+    const operation = operations[action]();
     this.run(operation, () => {
       this.fermer();
       this.load();
