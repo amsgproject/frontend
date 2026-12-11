@@ -1,0 +1,110 @@
+<section class="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-5">
+  <header>
+    <h1 class="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Scanner la borne</h1>
+    <p class="mt-0.5 text-[12.5px] text-[#6B7280]">
+      Visez le QR code affiché sur la borne de l'école.
+    </p>
+  </header>
+
+  <div
+    class="relative aspect-square w-full overflow-hidden rounded-3xl bg-[#111827]"
+    [class.hidden]="state() === 'success' || state() === 'error' || state() === 'blocked'"
+  >
+    <video
+      #video
+      playsinline
+      muted
+      class="h-full w-full object-cover"
+      aria-label="Image de la caméra"
+    ></video>
+
+    <div
+      class="pointer-events-none absolute inset-[14%] rounded-2xl border-2 border-white/80"
+    ></div>
+
+    @if (state() === 'starting') {
+      <p
+        class="absolute inset-x-0 bottom-4 text-center text-[12.5px] font-medium text-white"
+        role="status"
+      >
+        Démarrage de la caméra…
+      </p>
+    }
+    @if (state() === 'checking') {
+      <div
+        class="absolute inset-0 flex items-center justify-center bg-[#111827]/70 text-[13px] font-semibold text-white"
+        role="status"
+      >
+        Vérification de la borne…
+      </div>
+    }
+    @if (state() === 'scanning' && hint(); as indice) {
+      <p
+        class="absolute inset-x-3 bottom-3 rounded-lg bg-black/70 px-3 py-2 text-center text-[12px] text-white"
+        role="status"
+      >
+        {{ indice }}
+      </p>
+    }
+  </div>
+
+  @switch (state()) {
+    @case ('success') {
+      <div
+        class="flex flex-col items-center gap-2 rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-8 text-center"
+        role="status"
+      >
+        <span class="text-emerald-600"><app-ui-icon name="check-circle" [size]="44" /></span>
+        <p class="text-[16px] font-bold text-emerald-800">Borne reconnue</p>
+        <p class="text-[14px] font-semibold text-[#111827]">{{ terminal()?.terminalName }}</p>
+        @if (terminal()?.terminalLocation; as lieu) {
+          <p class="text-[12.5px] text-[#4B5563]">{{ lieu }}</p>
+        }
+        <p class="mt-2 text-[12px] text-[#6B7280]">
+          Le pointage n'est pas encore activé : rien n'a été enregistré.
+        </p>
+      </div>
+      <button type="button" class="bouton-principal !h-11" (click)="startCamera()">
+        Scanner à nouveau
+      </button>
+    }
+    @case ('error') {
+      <div
+        class="flex flex-col items-center gap-2 rounded-3xl border border-rose-200 bg-rose-50 px-5 py-8 text-center"
+        role="alert"
+      >
+        <span class="text-rose-600"><app-ui-icon name="x-circle" [size]="44" /></span>
+        <p class="text-[16px] font-bold text-rose-800">QR code refusé</p>
+        <p class="text-[13px] text-[#4B5563]">{{ message() }}</p>
+      </div>
+      <button type="button" class="bouton-principal !h-11" (click)="startCamera()">
+        Réessayer
+      </button>
+    }
+    @case ('blocked') {
+      <div
+        class="flex flex-col items-center gap-2 rounded-3xl border border-amber-200 bg-amber-50 px-5 py-8 text-center"
+        role="alert"
+      >
+        <p class="text-[15px] font-bold text-amber-900">{{ blockedTitle() }}</p>
+        <p class="text-[13px] text-[#4B5563]">{{ message() }}</p>
+      </div>
+      <button type="button" class="bouton-secondaire !h-11" (click)="startCamera()">
+        Réessayer la caméra
+      </button>
+    }
+  }
+
+  @if (state() === 'blocked') {
+    <label class="bouton-secondaire !h-11 cursor-pointer">
+      Envoyer une photo du QR code
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        class="sr-only"
+        (change)="onPhoto($event)"
+      />
+    </label>
+  }
+</section>

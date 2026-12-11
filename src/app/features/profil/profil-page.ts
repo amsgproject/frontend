@@ -37,7 +37,7 @@ const REQUETE = `
     <div class="mx-auto flex w-full max-w-[1160px] flex-col gap-6 px-5 py-6 sm:px-7">
       <header>
         <h1 class="text-[22px] font-semibold tracking-tight text-[#111827]">Profil</h1>
-        <p class="mt-0.5 text-[12.5px] text-[#9CA3AF]">Gérez votre account et votre mot de passe</p>
+        <p class="mt-0.5 text-[12.5px] text-[#9CA3AF]">Gérez votre compte et votre mot de passe</p>
       </header>
 
       @if (error(); as message) {
@@ -109,7 +109,7 @@ const REQUETE = `
                 <app-onglet-informations [profile]="p" (enregistre)="load()" />
                 @if (p.teacher; as profile) {
                   <div class="mt-6 max-w-xl border-t border-[#ECEEF2] pt-5">
-                    <h2 class="text-[13px] font-semibold text-[#111827]">Fiche teacher</h2>
+                    <h2 class="text-[13px] font-semibold text-[#111827]">Fiche professeur</h2>
                     <p class="mt-0.5 text-[11.5px] text-[#9CA3AF]">
                       Modifiable par l'administration.
                     </p>

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/api/message-erreur';
+import { homeRoute } from '../../core/auth/accueil';
 import { AuthenticationService } from '../../core/auth/service-authentification';
 import { CadreAuth } from '../../shared/components/cadre-auth/cadre-auth';
 import { PasswordField } from './champ-mot-de-passe';
@@ -90,7 +91,7 @@ export class LoginPage {
           ? '/changer-mot-de-passe'
           : retour?.startsWith('/') && !retour.startsWith('//')
             ? retour
-            : '/dashboard';
+            : homeRoute(user);
         void this.routeur.navigateByUrl(destination);
       },
       error: (e: unknown) => {

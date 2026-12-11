@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { errorMessage } from '../../core/api/message-erreur';
+import { homeRoute } from '../../core/auth/accueil';
 import { AuthenticationService } from '../../core/auth/service-authentification';
 import { CadreAuth } from '../../shared/components/cadre-auth/cadre-auth';
 import { PasswordField } from './champ-mot-de-passe';
@@ -100,7 +101,7 @@ export class ChangePasswordPage {
     this.enCours.set(true);
     this.error.set(null);
     this.auth.changeMyPassword(oldRequired ? oldPassword : null, newPassword).subscribe({
-      next: () => void this.routeur.navigateByUrl('/dashboard'),
+      next: (user) => void this.routeur.navigateByUrl(homeRoute(user)),
       error: (e: unknown) => {
         this.error.set(errorMessage(e));
         this.enCours.set(false);

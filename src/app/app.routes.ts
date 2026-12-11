@@ -1,10 +1,26 @@
 import { Routes } from '@angular/router';
-import { authenticatedGuard, loggedInGuard, guestGuard, permissionGuard } from './core/auth/gardes';
+import { inject } from '@angular/core';
+import { homeRoute } from './core/auth/accueil';
+import {
+  authenticatedGuard,
+  loggedInGuard,
+  guestGuard,
+  permissionGuard,
+  teacherAreaGuard,
+} from './core/auth/gardes';
+import { AuthenticationService } from './core/auth/service-authentification';
 import { Dashboard } from './features/dashboard/dashboard';
 import { Coque } from './layout/coque/coque';
+import { TeacherShell } from './layout/espace-prof/teacher-shell';
 import { PlaceholderPage } from './features/placeholder-page/placeholder-page';
 
 const APP_NAME = 'Time Tracker';
+
+/** Page d'accueil selon le rôle : le professeur arrive sur le scan. */
+const home = () => {
+  const user = inject(AuthenticationService).user();
+  return user ? homeRoute(user) : '/connexion';
+};
 
 const placeholder = (path: string, title: string) => ({
   path,
@@ -48,11 +64,29 @@ export const routes: Routes = [
     title: `Changer mon mot de passe — ${APP_NAME}`,
   },
   {
+    path: 'prof',
+    component: TeacherShell,
+    canActivate: [authenticatedGuard, teacherAreaGuard],
+    children: [
+      { path: '', redirectTo: 'scanner', pathMatch: 'full' },
+      {
+        path: 'scanner',
+        loadComponent: () => import('./features/prof/scan-page').then((m) => m.ScanPage),
+        title: `Scanner la borne — ${APP_NAME}`,
+      },
+      {
+        path: 'profil',
+        loadComponent: () => import('./features/profil/profil-page').then((m) => m.ProfilePage),
+        title: `Profil — ${APP_NAME}`,
+      },
+    ],
+  },
+  {
     path: '',
     component: Coque,
     canActivate: [authenticatedGuard],
     children: [
-      { path: '', redirectTo: 'dashboard', pathMatch: 'full' },
+      { path: '', pathMatch: 'full', redirectTo: home },
       {
         path: 'mon-profil',
         loadComponent: () => import('./features/profil/profil-page').then((m) => m.ProfilePage),
@@ -120,7 +154,7 @@ export const routes: Routes = [
           import('./features/parametrage/parametrage-page').then((m) => m.SettingsPage),
         title: `Paramétrage — ${APP_NAME}`,
       },
-      { path: '**', redirectTo: 'dashboard' },
+      { path: '**', redirectTo: home },
     ],
   },
 ];
