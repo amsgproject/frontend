@@ -2,9 +2,11 @@ import { provideHttpClient, withFetch } from '@angular/common/http';
 import {
   ApplicationConfig,
   inject,
+  isDevMode,
   provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
+import { provideServiceWorker } from '@angular/service-worker';
 import { provideRouter } from '@angular/router';
 import { RAFRAICHISSEUR_SESSION } from './core/auth/jeton-acces';
 import { isTerminalDevicePath } from './core/auth/page-borne';
@@ -16,6 +18,11 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withFetch()),
+    // Installation sur le téléphone et chargement rapide. Jamais de cache des appels GraphQL : l'API reste la seule source.
+    provideServiceWorker('ngsw-worker.js', {
+      enabled: !isDevMode(),
+      registrationStrategy: 'registerWhenStable:30000',
+    }),
     {
       provide: RAFRAICHISSEUR_SESSION,
       useFactory: () => {

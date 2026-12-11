@@ -102,10 +102,21 @@ Le front et l'API doivent être servis depuis le même site (même domaine enreg
 | Gestionnaires (liste et fiche)                                             | `/gestionnaires`              | admin                                                                |
 | Bornes (administration)                                                    | `/bornes`                     | admin                                                                |
 | Paramétrage (QR des bornes, déconnexion des bornes, plage de pointage)     | `/parametrage`                | admin                                                                |
+| Espace professeur : scan du QR d'une borne                                 | `/prof/scanner`               | professeur ; admin (pour essayer)                                    |
+| Espace professeur : profil                                                 | `/prof/profil`                | professeur ; admin                                                   |
 | Page de l'appareil de pointage (code d'appairage, puis QR tournant)        | `/borne`                      | publique : la borne s'identifie par son propre cookie                |
 | Cours, classes, affectations, séances, pointages, facturation, paramétrage | `/cours`, `/classes`, ...     | selon les droits ; pages en préparation                              |
 
 Première connexion d'un compte créé par un administrateur : le mot de passe reçu est temporaire, l'application impose d'en choisir un nouveau (12 caractères minimum, sans le nom ni l'e-mail). L'ancien mot de passe n'est pas redemandé à ce moment-là.
+
+### L'espace professeur (application mobile installable)
+
+Un professeur qui se connecte arrive sur `/prof/scanner` au lieu du tableau de bord (fonction `homeRoute`, utilisée par la connexion, le changement de mot de passe et les gardes). L'espace est pensé pour le téléphone : en-tête avec déconnexion, barre d'onglets en bas (Scanner, Profil), marges de sécurité des écrans à encoche.
+
+- **Scan** : la caméra arrière lit le QR de la borne (bibliothèque `jsqr`, tout se passe sur l'appareil). Seul un contenu qui commence par `TT1.` est envoyé à l'API (`checkTerminalQr`) : le serveur vérifie la signature et la validité, le téléphone ne décide de rien. Pour l'instant le scan reconnaît la borne et affiche son nom et son emplacement, **sans enregistrer de pointage** (le pointage n'existe pas encore).
+- **Caméra refusée ou absente** : message explicite, nouvelle tentative, ou envoi d'une photo du QR code.
+- **Installation** : manifeste (`public/manifest.webmanifest`, icônes dans `public/icons/`) et service worker Angular (`ngsw-config.json`, actif en production seulement). Le service worker met en cache uniquement les fichiers de l'application : jamais les appels GraphQL ni `config.js`.
+- **HTTPS obligatoire** : le navigateur n'autorise la caméra et l'installation qu'en HTTPS (ou sur `localhost`). Nginx autorise la caméra de la page (`Permissions-Policy: camera=(self)`) et sert `ngsw-worker.js`, `ngsw.json` et le manifeste sans cache.
 
 ### La page `/borne`
 
@@ -155,6 +166,7 @@ src/app/
   layout/
     coque/                                cadre de l'application connectée
     sidebar/                              menu latéral (utilisateur, déconnexion, droits)
+    espace-prof/                          coque mobile du professeur (onglets en bas)
   shared/components/                      composants réutilisables (modale, icônes...)
   features/                               une fonctionnalité par dossier
     auth/                                 connexion, mot de passe oublié, réinitialisation, changement
@@ -162,6 +174,7 @@ src/app/
     bornes/                               administration des bornes
     parametrage/                          page Paramétrage : valeurs choisies par l'admin, valeur par défaut
     borne/                                page publique `/borne` de l'appareil (appairage et QR)
+    prof/                                 espace professeur : scan du QR de la borne, caméra
     dashboard/                            tableau de bord
 ```
 
@@ -320,3 +333,4 @@ Dans Coolify, changer l'étiquette de l'application pour `sha-<commit précéden
 | Pointage                                                                                | à faire   |
 | Facturation mensuelle                                                                   | à faire   |
 | Paramétrage                                                                             | fait      |
+| Espace professeur mobile (installable), scan et vérification du QR d'une borne          | fait      |

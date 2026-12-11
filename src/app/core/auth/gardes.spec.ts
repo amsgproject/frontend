@@ -9,7 +9,13 @@ import {
   provideRouter,
 } from '@angular/router';
 import { LoggedInUser } from './auth.model';
-import { authenticatedGuard, loggedInGuard, guestGuard, permissionGuard } from './gardes';
+import {
+  authenticatedGuard,
+  loggedInGuard,
+  guestGuard,
+  permissionGuard,
+  teacherAreaGuard,
+} from './gardes';
 import { AuthenticationService } from './service-authentification';
 
 const account = (override: Partial<LoggedInUser> = {}) =>
@@ -82,5 +88,33 @@ describe('gardes', () => {
 
     expect(run(permissionGuard('read', 'Cours'))).toBe(true);
     expect(url(run(permissionGuard('read', 'Borne')))).toBe('/dashboard');
+  });
+  describe('teacherAreaGuard', () => {
+    it('laisse passer un professeur et un administrateur', () => {
+      configurer(account({ role: 'TEACHER' }));
+      expect(run(teacherAreaGuard)).toBe(true);
+
+      TestBed.resetTestingModule();
+      configurer(account({ role: 'ADMIN' }));
+      expect(run(teacherAreaGuard)).toBe(true);
+    });
+
+    it('renvoie un gestionnaire vers le tableau de bord', () => {
+      configurer(account({ role: 'MANAGER' }));
+
+      expect(url(run(teacherAreaGuard))).toBe('/dashboard');
+    });
+
+    it('renvoie un visiteur vers la connexion', () => {
+      configurer(null);
+
+      expect(url(run(teacherAreaGuard))).toBe('/connexion');
+    });
+  });
+
+  it("gardeInvite renvoie un professeur connecté vers l'espace mobile", () => {
+    configurer(account({ role: 'TEACHER' }));
+
+    expect(url(run(guestGuard))).toBe('/prof/scanner');
   });
 });

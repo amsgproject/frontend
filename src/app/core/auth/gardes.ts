@@ -1,5 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { homeRoute } from './accueil';
 import { AuthenticationService } from './service-authentification';
 import { ActionPermission, ServicePermissions, PermissionSubject } from './service-permissions';
 
@@ -21,9 +22,14 @@ export const loggedInGuard: CanActivateFn = () =>
 export const guestGuard: CanActivateFn = () => {
   const user = inject(AuthenticationService).user();
   if (!user) return true;
-  return inject(Router).createUrlTree([
-    user.mustChangePassword ? '/changer-mot-de-passe' : '/dashboard',
-  ]);
+  return inject(Router).createUrlTree([homeRoute(user)]);
+};
+
+/** Espace mobile du professeur (l'admin peut l'essayer) : les autres rôles retournent à leur page d'accueil. */
+export const teacherAreaGuard: CanActivateFn = () => {
+  const user = inject(AuthenticationService).user();
+  if (user && (user.role === 'TEACHER' || user.role === 'ADMIN')) return true;
+  return inject(Router).createUrlTree([user ? homeRoute(user) : '/connexion']);
 };
 
 /** Confort d'affichage : l'API refuse de toute façon une action non permise. */
