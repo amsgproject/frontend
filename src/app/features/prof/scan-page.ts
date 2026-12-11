@@ -3,7 +3,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  afterNextRender,
   inject,
   signal,
   viewChild,
@@ -13,7 +12,7 @@ import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
 import { CameraError, QrCamera } from './qr-camera';
 import { ScanService, ScannedTerminal } from './scan.service';
 
-type ScanState = 'starting' | 'scanning' | 'checking' | 'success' | 'error' | 'blocked';
+type ScanState = 'idle' | 'starting' | 'scanning' | 'checking' | 'success' | 'error' | 'blocked';
 
 /** Tous les QR de borne commencent ainsi ; tout autre QR est écarté sans appeler l'API. */
 const TERMINAL_QR_PREFIX = 'TT1.';
@@ -31,14 +30,13 @@ export class ScanPage {
   private readonly destroyRef = inject(DestroyRef);
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
 
-  protected readonly state = signal<ScanState>('starting');
+  protected readonly state = signal<ScanState>('idle');
   protected readonly terminal = signal<ScannedTerminal | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly hint = signal<string | null>(null);
   protected readonly blockedTitle = signal('Caméra indisponible');
 
   constructor() {
-    afterNextRender(() => void this.startCamera());
     this.destroyRef.onDestroy(() => this.camera.stop());
   }
 

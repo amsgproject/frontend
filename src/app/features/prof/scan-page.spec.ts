@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
 import { ApiError } from '../../core/api/client-graphql';
 import { CameraError, QrCamera } from './qr-camera';
@@ -13,7 +13,10 @@ describe('ScanPage', () => {
     readPhoto: vi.fn(),
   };
 
-  const show = async (check: (c: string) => Observable<ScannedTerminal> = () => of()) => {
+  const show = async (
+    check: (c: string) => Observable<ScannedTerminal> = () => of(),
+    { tap = true } = {},
+  ) => {
     camera.start.mockImplementation((_video: HTMLVideoElement, callback: (t: string) => void) => {
       onCode = callback;
       return Promise.resolve();
@@ -26,9 +29,17 @@ describe('ScanPage', () => {
     });
     const fixture = TestBed.createComponent(ScanPage);
     fixture.detectChanges();
+    if (tap) await tapScan(fixture);
+    return fixture;
+  };
+
+  const tapScan = async (fixture: ComponentFixture<ScanPage>) => {
+    const button = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((b) => b.textContent?.trim() === 'Scanner') as HTMLButtonElement;
+    button.click();
     await fixture.whenStable();
     fixture.detectChanges();
-    return fixture;
   };
 
   const text = (fixture: Awaited<ReturnType<typeof show>>) =>
@@ -36,7 +47,14 @@ describe('ScanPage', () => {
 
   beforeEach(() => vi.resetAllMocks());
 
-  it('démarre la caméra et invite à viser le QR de la borne', async () => {
+  it("n'allume pas la caméra avant que le professeur touche Scanner", async () => {
+    const fixture = await show(undefined, { tap: false });
+
+    expect(camera.start).not.toHaveBeenCalled();
+    expect(text(fixture)).toContain('Prêt à scanner');
+  });
+
+  it('démarre la caméra au toucher du bouton et invite à viser le QR de la borne', async () => {
     const fixture = await show();
 
     expect(camera.start).toHaveBeenCalledTimes(1);
@@ -117,8 +135,7 @@ describe('ScanPage', () => {
     });
     const fixture = TestBed.createComponent(ScanPage);
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await tapScan(fixture);
 
     expect(text(fixture)).toContain('Caméra indisponible');
     expect(text(fixture)).toContain("L'accès à la caméra est refusé");
@@ -136,8 +153,7 @@ describe('ScanPage', () => {
     });
     const fixture = TestBed.createComponent(ScanPage);
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+    await tapScan(fixture);
 
     const input = (fixture.nativeElement as HTMLElement).querySelector(
       'input[type=file]',

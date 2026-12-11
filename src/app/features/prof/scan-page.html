@@ -8,7 +8,9 @@
 
   <div
     class="relative aspect-square w-full overflow-hidden rounded-3xl bg-[#111827]"
-    [class.hidden]="state() === 'success' || state() === 'error' || state() === 'blocked'"
+    [class.hidden]="
+      state() === 'idle' || state() === 'success' || state() === 'error' || state() === 'blocked'
+    "
   >
     <video
       #video
@@ -49,6 +51,18 @@
   </div>
 
   @switch (state()) {
+    @case ('idle') {
+      <div
+        class="flex flex-col items-center gap-2 rounded-3xl border border-[#ECEEF2] bg-white px-5 py-10 text-center"
+      >
+        <span class="text-[#F2551C]"><app-ui-icon name="qr-code" [size]="44" /></span>
+        <p class="text-[14px] font-semibold text-[#111827]">Prêt à scanner</p>
+        <p class="text-[12.5px] text-[#6B7280]">
+          La caméra ne s'allume que lorsque vous touchez le bouton.
+        </p>
+      </div>
+      <button type="button" class="bouton-principal !h-11" (click)="startCamera()">Scanner</button>
+    }
     @case ('success') {
       <div
         class="flex flex-col items-center gap-2 rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-8 text-center"
