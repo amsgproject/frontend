@@ -101,6 +101,7 @@ Le front et l'API doivent être servis depuis le même site (même domaine enreg
 | Professeurs (liste, fiche, création, modification)                         | `/professeurs`                | admin ; gestionnaire (crée et modifie, sans supprimer ni désactiver) |
 | Gestionnaires (liste et fiche)                                             | `/gestionnaires`              | admin                                                                |
 | Bornes (administration)                                                    | `/bornes`                     | admin                                                                |
+| Paramétrage (QR des bornes, déconnexion des bornes, plage de pointage)     | `/parametrage`                | admin                                                                |
 | Page de l'appareil de pointage (code d'appairage, puis QR tournant)        | `/borne`                      | publique : la borne s'identifie par son propre cookie                |
 | Cours, classes, affectations, séances, pointages, facturation, paramétrage | `/cours`, `/classes`, ...     | selon les droits ; pages en préparation                              |
 
@@ -159,6 +160,7 @@ src/app/
     auth/                                 connexion, mot de passe oublié, réinitialisation, changement
     utilisateurs/                         professeurs et gestionnaires
     bornes/                               administration des bornes
+    parametrage/                          page Paramétrage : valeurs choisies par l'admin, valeur par défaut
     borne/                                page publique `/borne` de l'appareil (appairage et QR)
     dashboard/                            tableau de bord
 ```
@@ -317,4 +319,4 @@ Dans Coolify, changer l'étiquette de l'application pour `sha-<commit précéden
 | Cours, classes, affectations, séances                                                   | à faire   |
 | Pointage                                                                                | à faire   |
 | Facturation mensuelle                                                                   | à faire   |
-| Paramétrage                                                                             | à faire   |
+| Paramétrage                                                                             | fait      |

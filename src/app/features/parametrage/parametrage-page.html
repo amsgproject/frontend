@@ -1,0 +1,125 @@
+<div class="mx-auto flex w-full max-w-[860px] flex-col gap-6 px-5 py-6 sm:px-7">
+  <header class="flex items-center justify-between gap-4">
+    <div>
+      <h1 class="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">Paramétrage</h1>
+      <p class="mt-0.5 text-[12.5px] text-[#9CA3AF]">
+        Réglages de l'école : un changement s'applique en quelques secondes, sans redémarrage
+      </p>
+    </div>
+    <button type="button" class="bouton-icone" aria-label="Actualiser" (click)="load()">
+      <app-ui-icon name="refresh" [size]="17" />
+    </button>
+  </header>
+
+  <div [attr.aria-busy]="loading()" class="space-y-6">
+    @if (error(); as message) {
+      <div
+        role="alert"
+        class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-rose-200 bg-white px-4 py-10 text-center"
+      >
+        <p class="text-[13px] font-semibold text-rose-700">Impossible de charger le paramétrage</p>
+        <p class="text-[12.5px] text-[#6B7280]">{{ message }}</p>
+        <button type="button" class="bouton-secondaire" (click)="load()">Réessayer</button>
+      </div>
+    } @else if (loading() && !settings()) {
+      @for (row of [1, 2]; track row) {
+        <div class="h-[120px] animate-pulse rounded-xl border border-[#ECEEF2] bg-white"></div>
+      }
+    } @else {
+      @for (group of groups(); track group.name) {
+        <section [attr.aria-label]="group.name" class="space-y-2.5">
+          <h2 class="px-0.5 text-[13.5px] font-semibold text-[#111827]">{{ group.name }}</h2>
+          <div class="rounded-2xl border border-[#F0F1F5] bg-[#F5F6F8] p-3">
+            <div class="space-y-2 rounded-xl border border-[#ECEEF2]/80 bg-[#FAFAFB] p-3">
+              @for (setting of group.settings; track setting.key) {
+                <article
+                  class="rounded-xl border border-[#ECEEF2] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(16,24,40,0.02)]"
+                >
+                  <div class="grid grid-cols-1 items-start gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+                    <div class="min-w-0">
+                      <label
+                        class="text-[13px] font-semibold text-[#111827]"
+                        [attr.for]="'parametre-' + setting.key"
+                        >{{ setting.label }}</label
+                      >
+                      <p class="mt-0.5 text-[12px] text-[#6B7280]">{{ setting.description }}</p>
+                      <p class="mt-1 text-[11.5px] text-[#9CA3AF]">
+                        Par défaut : {{ setting.defaultValue }} {{ unit(setting) }}
+                        @if (readable(setting, setting.defaultValue); as readableText) {
+                          ({{ readableText }})
+                        }
+                        · de {{ setting.min }} à {{ setting.max }} {{ unit(setting) }}
+                      </p>
+                    </div>
+
+                    <div class="flex flex-col items-stretch gap-1.5 sm:w-[260px]">
+                      <div class="flex items-center gap-2">
+                        <input
+                          [id]="'parametre-' + setting.key"
+                          type="number"
+                          inputmode="numeric"
+                          step="1"
+                          class="champ tabular-nums"
+                          [attr.min]="setting.min"
+                          [attr.max]="setting.max"
+                          [attr.aria-invalid]="!valid(setting)"
+                          [value]="input(setting)"
+                          (input)="edit(setting, $any($event.target).value)"
+                          (keydown.enter)="save(setting)"
+                        />
+                        <span class="shrink-0 text-[12px] text-[#6B7280]">{{ unit(setting) }}</span>
+                      </div>
+                      @if (valid(setting) && readable(setting, typed(setting)); as readableText) {
+                        <p class="text-[11.5px] text-[#9CA3AF]">soit {{ readableText }}</p>
+                      }
+                      @if (!valid(setting)) {
+                        <p class="text-[11.5px] text-rose-600">
+                          Entier entre {{ setting.min }} et {{ setting.max }}.
+                        </p>
+                      }
+                      <div class="flex items-center justify-end gap-1.5">
+                        @if (savedKey() === setting.key) {
+                          <span class="text-[11.5px] font-medium text-emerald-700" role="status"
+                            >Enregistré</span
+                          >
+                        }
+                        @if (setting.customized) {
+                          <button
+                            type="button"
+                            class="bouton-secondaire !h-8 !px-3"
+                            [disabled]="inProgress() !== null"
+                            (click)="reset(setting)"
+                          >
+                            Valeur par défaut
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          class="bouton-principal !h-8 !px-3"
+                          [disabled]="!modified(setting) || inProgress() !== null"
+                          (click)="save(setting)"
+                        >
+                          Enregistrer
+                        </button>
+                      </div>
+                      @if (rowError(); as failure) {
+                        @if (failure.key === setting.key) {
+                          <p
+                            role="alert"
+                            class="rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700"
+                          >
+                            {{ failure.message }}
+                          </p>
+                        }
+                      }
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+          </div>
+        </section>
+      }
+    }
+  </div>
+</div>

@@ -114,8 +114,11 @@ export const routes: Routes = [
         canActivate: [permissionGuard('read', 'Facture')],
       },
       {
-        ...placeholder('parametrage', 'Paramétrage'),
+        path: 'parametrage',
         canActivate: [permissionGuard('read', 'Parametre')],
+        loadComponent: () =>
+          import('./features/parametrage/parametrage-page').then((m) => m.SettingsPage),
+        title: `Paramétrage — ${APP_NAME}`,
       },
       { path: '**', redirectTo: 'dashboard' },
     ],

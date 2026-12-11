@@ -6,7 +6,7 @@ export interface Terminal {
   location: string | null;
   status: TerminalStatus;
   online: boolean;
-  /** Code en attente d'être saisi sur l'appareil ; null une fois utilisé ou si la borne est révoquée. */
+  /** Code d'appairage, toujours consultable par l'admin ; null si la borne est révoquée. */
   pairingCode: string | null;
   lastActivityAt: string | null;
   createdAt: string;
