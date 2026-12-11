@@ -113,15 +113,15 @@ Ouverte sur l'appareil de pointage, elle n'a ni menu ni compte utilisateur :
 1. Sans session, elle demande le code d'appairage (8 caractères, sensible à la casse) donné par l'administrateur dans la page Bornes.
 2. L'API répond en posant un cookie HttpOnly : le code JavaScript ne voit jamais le jeton de la borne.
 3. La page affiche ensuite uniquement le QR, avec le nom et l'emplacement de la borne. Elle le redemande à l'API à chaque rotation, d'après le temps restant calculé par le serveur (l'horloge de l'appareil ne compte pas).
-4. Si l'API répond `SESSION_BORNE_INVALIDE` (session expirée, borne révoquée, code régénéré), la page revient à la saisie du code avec un message. Une coupure réseau brève garde le QR affiché jusqu'à son expiration, puis le masque et réessaie toutes les 5 secondes.
+4. Si l'API répond `TERMINAL_SESSION_INVALID` (session expirée, borne révoquée, code régénéré), la page revient à la saisie du code avec un message. Une coupure réseau brève garde le QR affiché jusqu'à son expiration, puis le masque et réessaie toutes les 5 secondes.
 
 Les durées (rotation, session, inactivité) se règlent dans l'API, jamais ici.
 
 ## 5. Authentification côté front
 
-- Le jeton d'accès (JWT, 15 minutes) est gardé **en mémoire** dans `StockageJeton` : jamais en `localStorage` ni `sessionStorage`.
+- Le jeton d'accès (JWT, 15 minutes) est gardé **en mémoire** dans `TokenStorage` : jamais en `localStorage` ni `sessionStorage`.
 - La session survit au rechargement de la page grâce au cookie `HttpOnly` posé par l'API. Au démarrage, `ServiceAuthentification.restaurer()` demande un nouveau jeton avant le premier affichage.
-- `ClientGraphql` ajoute `Authorization: Bearer` et `withCredentials: true` à chaque appel. Sur une erreur `NON_AUTHENTIFIE`, il renouvelle la session une seule fois (même si plusieurs appels échouent ensemble) puis rejoue la requête.
+- `ClientGraphql` ajoute `Authorization: Bearer` et `withCredentials: true` à chaque appel. Sur une erreur `NOT_AUTHENTICATED`, il renouvelle la session une seule fois (même si plusieurs appels échouent ensemble) puis rejoue la requête.
 - Si le renouvellement échoue ou si l'utilisateur se déconnecte, la coque de l'application renvoie vers `/connexion`.
 - `connexion` accepte `?retour=/page` pour revenir où l'on était ; seules les adresses internes sont acceptées.
 - Le jeton de réinitialisation est lu dans le fragment de l'URL (`#jeton=...`) puis retiré de la barre d'adresse.
@@ -137,9 +137,9 @@ L'API envoie les règles CASL de l'utilisateur dans `moi.permissions`. `ServiceP
 | Menu latéral | chaque entrée porte un `droit` ; les entrées interdites disparaissent             |
 | Modèles HTML | `*appPeut="['create', 'Utilisateur']"` n'affiche l'élément que si le droit existe |
 
-Gardes disponibles (`src/app/core/auth/gardes.ts`) : `gardeAuthentifie` (connecté et mot de passe définitif), `gardeConnecte` (connecté, même avec mot de passe temporaire), `gardeInvite` (réservé aux visiteurs), `gardePermission`.
+Gardes disponibles (`src/app/core/auth/gardes.ts`) : `authenticatedGuard` (connecté et mot de passe définitif), `loggedInGuard` (connecté, même avec mot de passe temporaire), `guestGuard` (réservé aux visiteurs), `permissionGuard`.
 
-Les rôles sont `ADMIN`, `GESTIONNAIRE` et `PROFESSEUR`. La matrice complète est décrite dans le README de l'API.
+Les rôles sont `ADMIN`, `MANAGER` et `TEACHER`. La matrice complète est décrite dans le README de l'API.
 
 ## 7. Structure du code
 
@@ -178,7 +178,7 @@ Ces règles s'appliquent à tout le monde. Une Pull Request qui les enfreint est
 
 ### Listes et données
 
-- **Toute liste affichée est paginée** : le front demande `page` et `taillePage` à l'API et affiche « Précédent », « Suivant » et « Page X sur Y » (voir `utilisateurs-page` et `bornes-page`). Ne jamais charger « tout » en une fois.
+- **Toute liste affichée est paginée** : le front demande `page` et `pageSize` à l'API et affiche « Précédent », « Suivant » et « Page X sur Y » (voir `utilisateurs-page` et `bornes-page`). Ne jamais charger « tout » en une fois.
 - Chaque écran gère quatre états : **chargement, vide, erreur, données**.
 - Les appels GraphQL passent toujours par `ClientGraphql`, jamais par un `HttpClient` direct.
 - Une erreur de l'API porte un `code` stable : afficher `messageErreur(erreur)`, jamais un message technique brut.
@@ -197,7 +197,7 @@ Ces règles s'appliquent à tout le monde. Une Pull Request qui les enfreint est
 - Composants autonomes (`standalone`), `ChangeDetectionStrategy.OnPush`, signaux, nouvelle syntaxe de contrôle (`@if`, `@for`), `inject()`.
 - Pas de `any`. TypeScript strict.
 - Une fonctionnalité par dossier dans `features/`, chargée à la demande (`loadComponent`). **Pas d'import d'une fonctionnalité depuis une autre** : ce qui est partagé va dans `core/` ou `shared/`.
-- Textes de l'interface en français. Noms du domaine en français, noms techniques en anglais.
+- Textes de l'interface en français. Noms du code (classes, méthodes, variables, requêtes GraphQL) en anglais, comme dans l'API ; les adresses des pages (`/connexion`, `/professeurs`) restent en français.
 - Fichiers en `kebab-case`, une page par fichier `xxx-page.ts`, un service d'API par fonctionnalité, un `.spec.ts` voisin pour chaque page et chaque service.
 - Écrans utilisables sur ordinateur et sur téléphone.
 - Charte : thème orange du menu (`from-[#FF7838] to-[#F2551C]`) et classes communes (`bouton-principal`, `bouton-secondaire`, `champ`) de `src/styles.css`.

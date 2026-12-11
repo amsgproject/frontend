@@ -1,37 +1,37 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
-import { ErreurApi } from '../../core/api/client-graphql';
-import { AppareilBorneService } from './appareil-borne.service';
-import { QrBorne } from './borne.model';
-import { BornePage } from './borne-page';
+import { ApiError } from '../../core/api/client-graphql';
+import { TerminalDeviceService } from './appareil-borne.service';
+import { TerminalQr } from './borne.model';
+import { TerminalPage } from './borne-page';
 import { GenerateurQr } from './generateur-qr';
 
-const qr = (contenu: string, expireDansMs = 10_000): QrBorne => ({
-  contenu,
-  expireDansMs,
-  rotationSecondes: 30,
-  nomBorne: 'Entrée principale',
-  emplacementBorne: 'Hall',
+const qr = (content: string, expiresInMs = 10_000): TerminalQr => ({
+  content,
+  expiresInMs,
+  rotationSeconds: 30,
+  terminalName: 'Entrée principale',
+  terminalLocation: 'Hall',
 });
-const sessionInvalide = () =>
-  throwError(() => new ErreurApi('SESSION_BORNE_INVALIDE', 'Session de la borne expirée'));
-const reseau = () => throwError(() => new ErreurApi('RESEAU', 'Impossible de joindre le serveur'));
+const invalidSession = () =>
+  throwError(() => new ApiError('TERMINAL_SESSION_INVALID', 'Session de la borne expirée'));
+const reseau = () => throwError(() => new ApiError('RESEAU', 'Impossible de joindre le serveur'));
 
 describe('BornePage', () => {
-  let lireQr: ReturnType<typeof vi.fn<() => Observable<QrBorne>>>;
-  let appairer: ReturnType<typeof vi.fn>;
+  let readQr: ReturnType<typeof vi.fn<() => Observable<TerminalQr>>>;
+  let pair: ReturnType<typeof vi.fn>;
 
   const monter = () => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: AppareilBorneService, useValue: { lireQr, appairer } },
+        { provide: TerminalDeviceService, useValue: { readQr, pair } },
         {
           provide: GenerateurQr,
-          useValue: { genererImage: (c: string) => Promise.resolve(`data:image/png;base64,${c}`) },
+          useValue: { generateImage: (c: string) => Promise.resolve(`data:image/png;base64,${c}`) },
         },
       ],
     });
-    const fixture = TestBed.createComponent(BornePage);
+    const fixture = TestBed.createComponent(TerminalPage);
     fixture.detectChanges();
     return fixture;
   };
@@ -49,13 +49,13 @@ describe('BornePage', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
-    lireQr = vi.fn();
-    appairer = vi.fn();
+    readQr = vi.fn();
+    pair = vi.fn();
   });
   afterEach(() => vi.useRealTimers());
 
   it("affiche le QR, le nom et l'emplacement quand la borne a déjà une session", async () => {
-    lireQr.mockReturnValue(of(qr('A')));
+    readQr.mockReturnValue(of(qr('A')));
     const fixture = monter();
     await vider(fixture);
 
@@ -67,7 +67,7 @@ describe('BornePage', () => {
   });
 
   it('demande la saisie du code sans session', async () => {
-    lireQr.mockReturnValue(sessionInvalide());
+    readQr.mockReturnValue(invalidSession());
     const fixture = monter();
     await vider(fixture);
 
@@ -77,21 +77,21 @@ describe('BornePage', () => {
   });
 
   it('renouvelle le QR à la rotation annoncée par le serveur', async () => {
-    lireQr.mockReturnValueOnce(of(qr('A', 10_000))).mockReturnValueOnce(of(qr('B', 30_000)));
+    readQr.mockReturnValueOnce(of(qr('A', 10_000))).mockReturnValueOnce(of(qr('B', 30_000)));
     const fixture = monter();
     await vider(fixture);
     expect(image(fixture)).toBe('data:image/png;base64,A');
 
     await avancer(fixture, 9_000);
-    expect(lireQr).toHaveBeenCalledTimes(1);
+    expect(readQr).toHaveBeenCalledTimes(1);
 
     await avancer(fixture, 1_300);
-    expect(lireQr).toHaveBeenCalledTimes(2);
+    expect(readQr).toHaveBeenCalledTimes(2);
     expect(image(fixture)).toBe('data:image/png;base64,B');
   });
 
   it('revient à la saisie du code avec un message quand la borne est révoquée', async () => {
-    lireQr.mockReturnValueOnce(of(qr('A', 5_000))).mockReturnValueOnce(sessionInvalide());
+    readQr.mockReturnValueOnce(of(qr('A', 5_000))).mockReturnValueOnce(invalidSession());
     const fixture = monter();
     await vider(fixture);
 
@@ -103,7 +103,7 @@ describe('BornePage', () => {
   });
 
   it('garde le QR pendant une coupure réseau brève puis le masque une fois expiré', async () => {
-    lireQr.mockReturnValueOnce(of(qr('A', 5_000))).mockReturnValue(reseau());
+    readQr.mockReturnValueOnce(of(qr('A', 5_000))).mockReturnValue(reseau());
     const fixture = monter();
     await vider(fixture);
 
@@ -113,7 +113,7 @@ describe('BornePage', () => {
   });
 
   it('réessaie après une coupure réseau et reprend le QR', async () => {
-    lireQr
+    readQr
       .mockReturnValueOnce(of(qr('A', 5_000)))
       .mockReturnValueOnce(reseau())
       .mockReturnValue(of(qr('C')));
@@ -127,7 +127,7 @@ describe('BornePage', () => {
   });
 
   it("refuse un code mal formé sans appeler l'API", async () => {
-    lireQr.mockReturnValue(sessionInvalide());
+    readQr.mockReturnValue(invalidSession());
     const fixture = monter();
     await vider(fixture);
 
@@ -137,14 +137,14 @@ describe('BornePage', () => {
     racine(fixture).querySelector('form')!.dispatchEvent(new Event('submit'));
     fixture.detectChanges();
 
-    expect(appairer).not.toHaveBeenCalled();
+    expect(pair).not.toHaveBeenCalled();
     expect(racine(fixture).textContent).toContain('8 lettres ou chiffres');
   });
 
   it('appaire avec le code saisi puis affiche le QR', async () => {
-    lireQr.mockReturnValueOnce(sessionInvalide()).mockReturnValue(of(qr('A')));
-    appairer.mockReturnValue(
-      of({ sessionExpireLe: '2026-12-12T08:00:00Z', borne: { nom: 'x', emplacement: null } }),
+    readQr.mockReturnValueOnce(invalidSession()).mockReturnValue(of(qr('A')));
+    pair.mockReturnValue(
+      of({ sessionExpiresAt: '2026-12-12T08:00:00Z', terminal: { name: 'x', location: null } }),
     );
     const fixture = monter();
     await vider(fixture);
@@ -155,15 +155,15 @@ describe('BornePage', () => {
     racine(fixture).querySelector('form')!.dispatchEvent(new Event('submit'));
     await vider(fixture);
 
-    expect(appairer).toHaveBeenCalledWith('Abcd2345');
+    expect(pair).toHaveBeenCalledWith('Abcd2345');
     expect(image(fixture)).toBe('data:image/png;base64,A');
   });
 
   it("affiche l'erreur de l'API quand le code est refusé", async () => {
-    lireQr.mockReturnValue(sessionInvalide());
-    appairer.mockReturnValue(
+    readQr.mockReturnValue(invalidSession());
+    pair.mockReturnValue(
       throwError(
-        () => new ErreurApi('CODE_APPAIRAGE_INVALIDE', "Code d'appairage invalide ou déjà utilisé"),
+        () => new ApiError('PAIRING_CODE_INVALID', "Code d'appairage invalide ou déjà utilisé"),
       ),
     );
     const fixture = monter();
@@ -179,13 +179,13 @@ describe('BornePage', () => {
   });
 
   it('arrête ses minuteries quand la page est détruite', async () => {
-    lireQr.mockReturnValue(of(qr('A', 5_000)));
+    readQr.mockReturnValue(of(qr('A', 5_000)));
     const fixture = monter();
     await vider(fixture);
 
     fixture.destroy();
     await vi.advanceTimersByTimeAsync(20_000);
 
-    expect(lireQr).toHaveBeenCalledTimes(1);
+    expect(readQr).toHaveBeenCalledTimes(1);
   });
 });

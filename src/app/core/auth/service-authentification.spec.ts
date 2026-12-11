@@ -1,143 +1,143 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of, throwError } from 'rxjs';
-import { ClientGraphql, ErreurApi } from '../api/client-graphql';
-import { StockageJeton } from './jeton-acces';
-import { ServiceAuthentification } from './service-authentification';
+import { ClientGraphql, ApiError } from '../api/client-graphql';
+import { TokenStorage } from './jeton-acces';
+import { AuthenticationService } from './service-authentification';
 
-const utilisateur = {
+const user = {
   id: 'u1',
   email: 'awa@ecole.sn',
-  prenom: 'Awa',
-  nom: 'Diop',
+  firstName: 'Awa',
+  lastName: 'Diop',
   role: 'ADMIN',
-  doitChangerMotDePasse: false,
+  mustChangePassword: false,
   permissions: '[]',
 };
-const session = (jeton = 'jwt') => ({ accessToken: jeton, expireDans: 900, utilisateur });
+const session = (token = 'jwt') => ({ accessToken: token, expiresIn: 900, user });
 
 describe('ServiceAuthentification', () => {
-  let executer: ReturnType<typeof vi.fn>;
-  let service: ServiceAuthentification;
-  let stockage: StockageJeton;
+  let run: ReturnType<typeof vi.fn>;
+  let service: AuthenticationService;
+  let stockage: TokenStorage;
 
   beforeEach(() => {
-    executer = vi.fn();
+    run = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: ClientGraphql, useValue: { executer } }],
+      providers: [{ provide: ClientGraphql, useValue: { run } }],
     });
-    service = TestBed.inject(ServiceAuthentification);
-    stockage = TestBed.inject(StockageJeton);
+    service = TestBed.inject(AuthenticationService);
+    stockage = TestBed.inject(TokenStorage);
   });
 
   it('connecte : garde le jeton en mémoire et expose l’utilisateur', () => {
-    executer.mockReturnValue(of({ connexion: session('jeton-1') }));
+    run.mockReturnValue(of({ login: session('jeton-1') }));
 
-    service.connexion('awa@ecole.sn', 'secret').subscribe();
+    service.login('awa@ecole.sn', 'secret').subscribe();
 
-    expect(executer.mock.calls[0][1]).toEqual({
-      entree: { email: 'awa@ecole.sn', motDePasse: 'secret' },
+    expect(run.mock.calls[0][1]).toEqual({
+      input: { email: 'awa@ecole.sn', password: 'secret' },
     });
-    expect(executer.mock.calls[0][2]).toEqual({ publique: true });
-    expect(stockage.jeton()).toBe('jeton-1');
-    expect(service.connecte()).toBe(true);
-    expect(service.utilisateur()?.email).toBe('awa@ecole.sn');
+    expect(run.mock.calls[0][2]).toEqual({ publique: true });
+    expect(stockage.token()).toBe('jeton-1');
+    expect(service.loggedIn()).toBe(true);
+    expect(service.user()?.email).toBe('awa@ecole.sn');
   });
 
   it('ne garde rien quand la connexion échoue', () => {
-    executer.mockReturnValue(throwError(() => new ErreurApi('IDENTIFIANTS_INVALIDES', 'non')));
-    let erreur: ErreurApi | undefined;
+    run.mockReturnValue(throwError(() => new ApiError('INVALID_CREDENTIALS', 'non')));
+    let error: ApiError | undefined;
 
-    service.connexion('awa@ecole.sn', 'faux').subscribe({ error: (e: ErreurApi) => (erreur = e) });
+    service.login('awa@ecole.sn', 'faux').subscribe({ error: (e: ApiError) => (error = e) });
 
-    expect(erreur?.code).toBe('IDENTIFIANTS_INVALIDES');
-    expect(service.connecte()).toBe(false);
-    expect(stockage.jeton()).toBeNull();
+    expect(error?.code).toBe('INVALID_CREDENTIALS');
+    expect(service.loggedIn()).toBe(false);
+    expect(stockage.token()).toBeNull();
   });
 
   it('restaure la session au démarrage grâce au cookie', async () => {
-    executer.mockReturnValue(of({ rafraichirSession: session('restaure') }));
+    run.mockReturnValue(of({ refreshSession: session('restaure') }));
 
     await service.restaurer();
 
-    expect(service.connecte()).toBe(true);
-    expect(stockage.jeton()).toBe('restaure');
+    expect(service.loggedIn()).toBe(true);
+    expect(stockage.token()).toBe('restaure');
   });
 
   it('démarre déconnecté, sans erreur, quand il n’y a pas de session à restaurer', async () => {
-    executer.mockReturnValue(throwError(() => new ErreurApi('SESSION_INVALIDE', 'expirée')));
+    run.mockReturnValue(throwError(() => new ApiError('INVALID_SESSION', 'expirée')));
 
     await expect(service.restaurer()).resolves.toBeUndefined();
 
-    expect(service.connecte()).toBe(false);
+    expect(service.loggedIn()).toBe(false);
   });
 
   it('partage un seul renouvellement entre des appels simultanés', () => {
-    const reponse = new Subject<unknown>();
-    executer.mockReturnValue(reponse as Observable<unknown>);
+    const response = new Subject<unknown>();
+    run.mockReturnValue(response as Observable<unknown>);
 
-    service.rafraichir().subscribe();
-    service.rafraichir().subscribe();
-    reponse.next({ rafraichirSession: session() });
-    reponse.complete();
+    service.refresh().subscribe();
+    service.refresh().subscribe();
+    response.next({ refreshSession: session() });
+    response.complete();
 
-    expect(executer).toHaveBeenCalledTimes(1);
+    expect(run).toHaveBeenCalledTimes(1);
   });
 
   it('autorise un nouveau renouvellement une fois le premier terminé', () => {
-    executer.mockReturnValue(of({ rafraichirSession: session() }));
+    run.mockReturnValue(of({ refreshSession: session() }));
 
-    service.rafraichir().subscribe();
-    service.rafraichir().subscribe();
+    service.refresh().subscribe();
+    service.refresh().subscribe();
 
-    expect(executer).toHaveBeenCalledTimes(2);
+    expect(run).toHaveBeenCalledTimes(2);
   });
 
   it('efface la session quand le renouvellement échoue', () => {
-    executer.mockReturnValueOnce(of({ connexion: session() }));
-    service.connexion('awa@ecole.sn', 'secret').subscribe();
-    executer.mockReturnValueOnce(throwError(() => new ErreurApi('SESSION_INVALIDE', 'expirée')));
+    run.mockReturnValueOnce(of({ login: session() }));
+    service.login('awa@ecole.sn', 'secret').subscribe();
+    run.mockReturnValueOnce(throwError(() => new ApiError('INVALID_SESSION', 'expirée')));
 
-    service.rafraichir().subscribe({ error: () => undefined });
+    service.refresh().subscribe({ error: () => undefined });
 
-    expect(service.connecte()).toBe(false);
-    expect(stockage.jeton()).toBeNull();
+    expect(service.loggedIn()).toBe(false);
+    expect(stockage.token()).toBeNull();
   });
 
   it('se déconnecte localement même si l’API est injoignable', () => {
-    executer.mockReturnValueOnce(of({ connexion: session() }));
-    service.connexion('awa@ecole.sn', 'secret').subscribe();
-    executer.mockReturnValueOnce(throwError(() => new ErreurApi('RESEAU', 'hors ligne')));
+    run.mockReturnValueOnce(of({ login: session() }));
+    service.login('awa@ecole.sn', 'secret').subscribe();
+    run.mockReturnValueOnce(throwError(() => new ApiError('RESEAU', 'hors ligne')));
 
-    service.deconnexion().subscribe();
+    service.logout().subscribe();
 
-    expect(service.connecte()).toBe(false);
-    expect(stockage.jeton()).toBeNull();
+    expect(service.loggedIn()).toBe(false);
+    expect(stockage.token()).toBeNull();
   });
 
   it('change le mot de passe et conserve la nouvelle session', () => {
-    executer.mockReturnValue(
+    run.mockReturnValue(
       of({
-        changerMonMotDePasse: {
+        changeMyPassword: {
           ...session('apres'),
-          utilisateur: { ...utilisateur, doitChangerMotDePasse: false },
+          user: { ...user, mustChangePassword: false },
         },
       }),
     );
 
-    service.changerMonMotDePasse('ancien', 'nouveau-solide').subscribe();
+    service.changeMyPassword('ancien', 'nouveau-solide').subscribe();
 
-    expect(executer.mock.calls[0][1]).toEqual({ ancien: 'ancien', nouveau: 'nouveau-solide' });
-    expect(stockage.jeton()).toBe('apres');
+    expect(run.mock.calls[0][1]).toEqual({ oldPassword: 'ancien', newPassword: 'nouveau-solide' });
+    expect(stockage.token()).toBe('apres');
   });
 
   it('envoie les demandes de mot de passe oublié comme opérations publiques', () => {
-    executer.mockReturnValue(of({}));
+    run.mockReturnValue(of({}));
 
-    service.demanderReinitialisation('awa@ecole.sn').subscribe();
-    service.reinitialiser('jeton', 'nouveau-solide').subscribe();
+    service.requestReset('awa@ecole.sn').subscribe();
+    service.reset('jeton', 'nouveau-solide').subscribe();
 
-    expect(executer.mock.calls[0][2]).toEqual({ publique: true });
-    expect(executer.mock.calls[1][1]).toEqual({ jeton: 'jeton', nouveau: 'nouveau-solide' });
-    expect(executer.mock.calls[1][2]).toEqual({ publique: true });
+    expect(run.mock.calls[0][2]).toEqual({ publique: true });
+    expect(run.mock.calls[1][1]).toEqual({ token: 'jeton', newPassword: 'nouveau-solide' });
+    expect(run.mock.calls[1][2]).toEqual({ publique: true });
   });
 });

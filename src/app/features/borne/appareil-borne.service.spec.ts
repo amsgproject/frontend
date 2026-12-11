@@ -1,51 +1,51 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { ClientGraphql } from '../../core/api/client-graphql';
-import { AppareilBorneService } from './appareil-borne.service';
+import { TerminalDeviceService } from './appareil-borne.service';
 
 describe('AppareilBorneService', () => {
-  let executer: ReturnType<typeof vi.fn>;
-  let service: AppareilBorneService;
+  let run: ReturnType<typeof vi.fn>;
+  let service: TerminalDeviceService;
 
   beforeEach(() => {
-    executer = vi.fn();
+    run = vi.fn();
     TestBed.configureTestingModule({
-      providers: [{ provide: ClientGraphql, useValue: { executer } }],
+      providers: [{ provide: ClientGraphql, useValue: { run } }],
     });
-    service = TestBed.inject(AppareilBorneService);
+    service = TestBed.inject(TerminalDeviceService);
   });
 
   it('appaire avec le code, en opération publique, sans jamais demander de jeton', () => {
     const session = {
-      sessionExpireLe: '2026-12-12T08:00:00Z',
-      borne: { nom: 'Accueil', emplacement: null },
+      sessionExpiresAt: '2026-12-12T08:00:00Z',
+      terminal: { name: 'Accueil', location: null },
     };
-    executer.mockReturnValue(of({ appairerBorne: session }));
-    let resultat: unknown;
+    run.mockReturnValue(of({ pairTerminal: session }));
+    let result: unknown;
 
-    service.appairer('Abcd2345').subscribe((r) => (resultat = r));
+    service.pair('Abcd2345').subscribe((r) => (result = r));
 
-    expect(resultat).toEqual(session);
-    const [requete, variables, options] = executer.mock.calls[0] as [string, object, object];
-    expect(variables).toEqual({ entree: { code: 'Abcd2345' } });
+    expect(result).toEqual(session);
+    const [requete, variables, options] = run.mock.calls[0] as [string, object, object];
+    expect(variables).toEqual({ input: { code: 'Abcd2345' } });
     expect(options).toEqual({ publique: true });
     expect(requete).not.toContain('jetonAppareil');
   });
 
   it("lit le QR courant en opération publique (l'identité est le cookie)", () => {
     const qr = {
-      contenu: 'TT1.b1.5.sig',
-      expireDansMs: 9000,
-      rotationSecondes: 30,
-      nomBorne: 'Accueil',
-      emplacementBorne: 'Hall',
+      content: 'TT1.b1.5.sig',
+      expiresInMs: 9000,
+      rotationSeconds: 30,
+      terminalName: 'Accueil',
+      terminalLocation: 'Hall',
     };
-    executer.mockReturnValue(of({ qrBorne: qr }));
-    let resultat: unknown;
+    run.mockReturnValue(of({ qrTerminal: qr }));
+    let result: unknown;
 
-    service.lireQr().subscribe((r) => (resultat = r));
+    service.readQr().subscribe((r) => (result = r));
 
-    expect(resultat).toEqual(qr);
-    expect((executer.mock.calls[0] as unknown[])[2]).toEqual({ publique: true });
+    expect(result).toEqual(qr);
+    expect((run.mock.calls[0] as unknown[])[2]).toEqual({ publique: true });
   });
 });

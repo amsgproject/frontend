@@ -10,55 +10,50 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
-import { ServicePermissions, SujetPermission } from '../../core/auth/service-permissions';
-import { ErreurApi } from '../../core/api/client-graphql';
+import { ServicePermissions, PermissionSubject } from '../../core/auth/service-permissions';
+import { ApiError } from '../../core/api/client-graphql';
 import { Modale } from '../../shared/components/modale/modale';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
-import { FormulaireUtilisateur } from './formulaire-utilisateur';
-import {
-  FicheProfesseur,
-  ResultatEnvoiIdentifiants,
-  SaisieUtilisateur,
-  Utilisateur,
-} from './utilisateurs.model';
-import { UtilisateursService } from './utilisateurs.service';
+import { UserForm } from './formulaire-utilisateur';
+import { TeacherProfile, CredentialsDeliveryResult, UserInput, User } from './utilisateurs.model';
+import { UsersService } from './utilisateurs.service';
 
-type ActionConfirmable = 'desactiver' | 'reactiver' | 'supprimer' | 'reinitialiser';
+type ActionConfirmable = 'deactivate' | 'reactivate' | 'delete' | 'reset';
 
 type Dialogue =
   | { type: 'edition' }
   | { type: 'confirmation'; action: ActionConfirmable }
-  | { type: 'identifiants'; resultat: ResultatEnvoiIdentifiants };
+  | { type: 'identifiants'; result: CredentialsDeliveryResult };
 
 const TEXTES_CONFIRMATION: Record<
   ActionConfirmable,
-  { titre: string; bouton: string; message: (u: Utilisateur) => string; danger: boolean }
+  { titre: string; bouton: string; message: (u: User) => string; danger: boolean }
 > = {
-  desactiver: {
+  deactivate: {
     titre: 'Désactiver le compte',
     bouton: 'Désactiver',
     message: (u) =>
-      `${u.prenom} ${u.nom} ne pourra plus se connecter. Vous pourrez le réactiver à tout moment.`,
+      `${u.firstName} ${u.lastName} ne pourra plus se connecter. Vous pourrez le réactiver à tout moment.`,
     danger: false,
   },
-  reactiver: {
+  reactivate: {
     titre: 'Réactiver le compte',
     bouton: 'Réactiver',
-    message: (u) => `${u.prenom} ${u.nom} pourra de nouveau se connecter.`,
+    message: (u) => `${u.firstName} ${u.lastName} pourra de nouveau se connecter.`,
     danger: false,
   },
-  supprimer: {
+  delete: {
     titre: 'Supprimer le compte',
     bouton: 'Supprimer',
     message: (u) =>
-      `${u.prenom} ${u.nom} n'apparaîtra plus dans la liste et ne pourra plus se connecter. Son historique est conservé.`,
+      `${u.firstName} ${u.lastName} n'apparaîtra plus dans la liste et ne pourra plus se connecter. Son historique est conservé.`,
     danger: true,
   },
-  reinitialiser: {
+  reset: {
     titre: 'Réinitialiser le mot de passe',
     bouton: 'Générer un mot de passe',
     message: (u) =>
-      `Un nouveau mot de passe temporaire sera généré pour ${u.prenom} ${u.nom}. L'ancien ne fonctionnera plus.`,
+      `Un nouveau mot de passe temporaire sera généré pour ${u.firstName} ${u.lastName}. L'ancien ne fonctionnera plus.`,
     danger: false,
   },
 };
@@ -67,18 +62,18 @@ const TEXTES_CONFIRMATION: Record<
 @Component({
   selector: 'app-actions-utilisateur',
   standalone: true,
-  imports: [Modale, UiIcon, FormulaireUtilisateur],
+  imports: [Modale, UiIcon, UserForm],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @let u = utilisateur();
+    @let u = user();
     <div class="flex flex-wrap items-center gap-1.5" [class.justify-end]="compact()">
-      @if (peutModifier()) {
+      @if (canUpdate()) {
         <button
           type="button"
           [class]="compact() ? 'bouton-icone' : 'bouton-secondaire'"
           title="Modifier"
-          [attr.aria-label]="'Modifier ' + u.prenom + ' ' + u.nom"
-          (click)="ouvrir({ type: 'edition' })"
+          [attr.aria-label]="'Modifier ' + u.firstName + ' ' + u.lastName"
+          (click)="open({ type: 'edition' })"
         >
           <app-ui-icon name="pencil" [size]="15" />
           @if (!compact()) {
@@ -86,13 +81,13 @@ const TEXTES_CONFIRMATION: Record<
           }
         </button>
       }
-      @if (peutGerer()) {
+      @if (canManage()) {
         <button
           type="button"
           [class]="compact() ? 'bouton-icone' : 'bouton-secondaire'"
           title="Réinitialiser le mot de passe"
-          [attr.aria-label]="'Réinitialiser le mot de passe de ' + u.prenom + ' ' + u.nom"
-          (click)="ouvrir({ type: 'confirmation', action: 'reinitialiser' })"
+          [attr.aria-label]="'Réinitialiser le mot de passe de ' + u.firstName + ' ' + u.lastName"
+          (click)="open({ type: 'confirmation', action: 'reset' })"
         >
           <app-ui-icon name="key" [size]="15" />
           @if (!compact()) {
@@ -102,25 +97,27 @@ const TEXTES_CONFIRMATION: Record<
         <button
           type="button"
           [class]="compact() ? 'bouton-icone' : 'bouton-secondaire'"
-          [title]="u.actif ? 'Désactiver' : 'Réactiver'"
-          [attr.aria-label]="(u.actif ? 'Désactiver ' : 'Réactiver ') + u.prenom + ' ' + u.nom"
-          (click)="ouvrir({ type: 'confirmation', action: u.actif ? 'desactiver' : 'reactiver' })"
+          [title]="u.active ? 'Désactiver' : 'Réactiver'"
+          [attr.aria-label]="
+            (u.active ? 'Désactiver ' : 'Réactiver ') + u.firstName + ' ' + u.lastName
+          "
+          (click)="open({ type: 'confirmation', action: u.active ? 'deactivate' : 'reactivate' })"
         >
           <app-ui-icon name="power" [size]="15" />
           @if (!compact()) {
-            {{ u.actif ? 'Désactiver' : 'Réactiver' }}
+            {{ u.active ? 'Désactiver' : 'Réactiver' }}
           }
         </button>
       }
-      @if (peutSupprimer()) {
+      @if (canDelete()) {
         <button
           type="button"
           [class]="
             compact() ? 'bouton-icone hover:!text-rose-600' : 'bouton-secondaire !text-rose-600'
           "
           title="Supprimer"
-          [attr.aria-label]="'Supprimer ' + u.prenom + ' ' + u.nom"
-          (click)="ouvrir({ type: 'confirmation', action: 'supprimer' })"
+          [attr.aria-label]="'Supprimer ' + u.firstName + ' ' + u.lastName"
+          (click)="open({ type: 'confirmation', action: 'delete' })"
         >
           <app-ui-icon name="trash" [size]="15" />
           @if (!compact()) {
@@ -130,25 +127,25 @@ const TEXTES_CONFIRMATION: Record<
       }
     </div>
 
-    @if (dialogue(); as courant) {
-      @switch (courant.type) {
+    @if (dialogue(); as current) {
+      @switch (current.type) {
         @case ('edition') {
           <app-modale [titre]="titreModification()" (fermer)="fermer()">
             <app-formulaire-utilisateur
               [roleFixe]="u.role"
-              [utilisateur]="u"
-              [fiche]="fiche()"
+              [user]="u"
+              [profile]="profile()"
               [enCours]="operationEnCours()"
-              [erreur]="erreurDialogue()"
-              (enregistrer)="enregistrer($event)"
+              [error]="dialogError()"
+              (save)="save($event)"
               (annuler)="fermer()"
             />
           </app-modale>
         }
         @case ('confirmation') {
-          <app-modale [titre]="textes(courant.action).titre" (fermer)="fermer()">
-            <p class="text-[13px] text-[#4B5563]">{{ textes(courant.action).message(u) }}</p>
-            @if (erreurDialogue(); as message) {
+          <app-modale [titre]="textes(current.action).titre" (fermer)="fermer()">
+            <p class="text-[13px] text-[#4B5563]">{{ textes(current.action).message(u) }}</p>
+            @if (dialogError(); as message) {
               <p
                 role="alert"
                 class="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700"
@@ -160,18 +157,18 @@ const TEXTES_CONFIRMATION: Record<
               <button type="button" class="bouton-secondaire" (click)="fermer()">Annuler</button>
               <button
                 type="button"
-                [class]="textes(courant.action).danger ? 'bouton-danger' : 'bouton-principal'"
+                [class]="textes(current.action).danger ? 'bouton-danger' : 'bouton-principal'"
                 [disabled]="operationEnCours()"
-                (click)="confirmer(courant.action)"
+                (click)="confirmer(current.action)"
               >
-                {{ textes(courant.action).bouton }}
+                {{ textes(current.action).bouton }}
               </button>
             </div>
           </app-modale>
         }
         @case ('identifiants') {
           <app-modale titre="Identifiants" (fermer)="fermer()">
-            @if (courant.resultat.courrielEnvoye) {
+            @if (current.result.emailSent) {
               <p class="text-[13px] text-[#4B5563]">
                 Un e-mail contenant un mot de passe temporaire a été envoyé à
                 <strong>{{ u.email }}</strong>. Il devra le changer à sa première connexion.
@@ -191,86 +188,86 @@ const TEXTES_CONFIRMATION: Record<
     }
   `,
 })
-export class ActionsUtilisateur {
-  private readonly service = inject(UtilisateursService);
+export class UserActions {
+  private readonly service = inject(UsersService);
   private readonly destruction = inject(DestroyRef);
 
-  readonly utilisateur = input.required<Utilisateur>();
+  readonly user = input.required<User>();
   readonly titreModification = input("Modifier l'utilisateur");
   readonly compact = input(false);
   /** Fiche déjà chargée (page de détail) : elle rend le téléphone modifiable. */
-  readonly fiche = input<FicheProfesseur | null>(null);
+  readonly profile = input<TeacherProfile | null>(null);
 
   private readonly permissions = inject(ServicePermissions);
-  private readonly sujet = computed<SujetPermission>(() =>
-    this.utilisateur().role === 'PROFESSEUR' ? 'Professeur' : 'Utilisateur',
+  private readonly subject = computed<PermissionSubject>(() =>
+    this.user().role === 'TEACHER' ? 'Professeur' : 'Utilisateur',
   );
-  protected readonly peutModifier = computed(() => this.permissions.peut('update', this.sujet()));
-  protected readonly peutGerer = computed(() => this.permissions.peut('activer', this.sujet()));
-  protected readonly peutSupprimer = computed(() => this.permissions.peut('delete', this.sujet()));
+  protected readonly canUpdate = computed(() => this.permissions.can('update', this.subject()));
+  protected readonly canManage = computed(() => this.permissions.can('activer', this.subject()));
+  protected readonly canDelete = computed(() => this.permissions.can('delete', this.subject()));
 
   /** Émis après toute modification réussie : le parent recharge ses données. */
-  readonly modifie = output<void>();
+  readonly updated = output<void>();
   /** Émis après une suppression réussie. */
-  readonly supprime = output<void>();
+  readonly deleted = output<void>();
 
   protected readonly dialogue = signal<Dialogue | null>(null);
   protected readonly operationEnCours = signal(false);
-  protected readonly erreurDialogue = signal<string | null>(null);
+  protected readonly dialogError = signal<string | null>(null);
 
   protected textes(action: ActionConfirmable) {
     return TEXTES_CONFIRMATION[action];
   }
 
-  protected ouvrir(dialogue: Dialogue): void {
-    this.erreurDialogue.set(null);
+  protected open(dialogue: Dialogue): void {
+    this.dialogError.set(null);
     this.dialogue.set(dialogue);
   }
 
   protected fermer(): void {
     this.dialogue.set(null);
-    this.erreurDialogue.set(null);
+    this.dialogError.set(null);
   }
 
-  protected enregistrer(saisie: SaisieUtilisateur): void {
-    this.executer(this.service.modifier(this.utilisateur().id, saisie), () => {
+  protected save(entry: UserInput): void {
+    this.run(this.service.update(this.user().id, entry), () => {
       this.fermer();
-      this.modifie.emit();
+      this.updated.emit();
     });
   }
 
   protected confirmer(action: ActionConfirmable): void {
-    const id = this.utilisateur().id;
+    const id = this.user().id;
 
-    if (action === 'reinitialiser') {
-      this.executer(this.service.reinitialiserMotDePasse(id), (resultat) => {
-        this.ouvrir({ type: 'identifiants', resultat });
-        this.modifie.emit();
+    if (action === 'reset') {
+      this.run(this.service.resetPassword(id), (result) => {
+        this.open({ type: 'identifiants', result });
+        this.updated.emit();
       });
       return;
     }
     const operation: Observable<unknown> =
-      action === 'supprimer'
-        ? this.service.supprimer(id)
-        : this.service.changerActivation(id, action === 'reactiver');
-    this.executer(operation, () => {
+      action === 'delete'
+        ? this.service.delete(id)
+        : this.service.changeActivation(id, action === 'reactivate');
+    this.run(operation, () => {
       this.fermer();
-      if (action === 'supprimer') this.supprime.emit();
-      else this.modifie.emit();
+      if (action === 'delete') this.deleted.emit();
+      else this.updated.emit();
     });
   }
 
-  private executer<T>(operation: Observable<T>, succes: (resultat: T) => void): void {
+  private run<T>(operation: Observable<T>, succes: (result: T) => void): void {
     this.operationEnCours.set(true);
-    this.erreurDialogue.set(null);
+    this.dialogError.set(null);
     operation.pipe(takeUntilDestroyed(this.destruction)).subscribe({
-      next: (resultat) => {
+      next: (result) => {
         this.operationEnCours.set(false);
-        succes(resultat);
+        succes(result);
       },
-      error: (e: ErreurApi) => {
+      error: (e: ApiError) => {
         this.operationEnCours.set(false);
-        this.erreurDialogue.set(e.message);
+        this.dialogError.set(e.message);
       },
     });
   }

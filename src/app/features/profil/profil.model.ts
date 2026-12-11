@@ -1,14 +1,14 @@
-export interface MonProfil {
+export interface MyProfile {
   email: string;
-  prenom: string;
-  nom: string;
+  firstName: string;
+  lastName: string;
   role: string;
-  creeLe: string;
-  professeur: { telephone: string | null } | null;
+  createdAt: string;
+  teacher: { phone: string | null } | null;
 }
 
 export const LIBELLES_ROLE: Record<string, string> = {
   ADMIN: 'Administrateur',
-  GESTIONNAIRE: 'Gestionnaire',
-  PROFESSEUR: 'Professeur',
+  MANAGER: 'Gestionnaire',
+  TEACHER: 'Professeur',
 };

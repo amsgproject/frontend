@@ -8,79 +8,79 @@ import {
   UrlTree,
   provideRouter,
 } from '@angular/router';
-import { UtilisateurConnecte } from './auth.model';
-import { gardeAuthentifie, gardeConnecte, gardeInvite, gardePermission } from './gardes';
-import { ServiceAuthentification } from './service-authentification';
+import { LoggedInUser } from './auth.model';
+import { authenticatedGuard, loggedInGuard, guestGuard, permissionGuard } from './gardes';
+import { AuthenticationService } from './service-authentification';
 
-const compte = (surcharge: Partial<UtilisateurConnecte> = {}) =>
+const account = (override: Partial<LoggedInUser> = {}) =>
   ({
     id: 'u1',
-    doitChangerMotDePasse: false,
+    mustChangePassword: false,
     permissions: JSON.stringify([{ action: 'read', subject: 'Cours' }]),
-    ...surcharge,
-  }) as UtilisateurConnecte;
+    ...override,
+  }) as LoggedInUser;
 
 describe('gardes', () => {
-  const configurer = (courant: UtilisateurConnecte | null) => {
-    const utilisateur = signal(courant);
+  const configurer = (current: LoggedInUser | null) => {
+    const user = signal(current);
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
         {
-          provide: ServiceAuthentification,
-          useValue: { utilisateur, connecte: () => utilisateur() !== null },
+          provide: AuthenticationService,
+          useValue: { user, loggedIn: () => user() !== null },
         },
       ],
     });
   };
 
-  const executer = (garde: CanActivateFn, url = '/cours') =>
+  const run = (guard: CanActivateFn, url = '/cours') =>
     TestBed.runInInjectionContext(() =>
-      garde({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
+      guard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
     );
 
-  const url = (resultat: unknown) => TestBed.inject(Router).serializeUrl(resultat as UrlTree);
+  const url = (result: unknown) => TestBed.inject(Router).serializeUrl(result as UrlTree);
 
   it('gardeAuthentifie renvoie un visiteur vers la connexion en gardant la page demandée', () => {
     configurer(null);
 
-    expect(url(executer(gardeAuthentifie, '/cours'))).toBe('/connexion?retour=%2Fcours');
+    expect(url(run(authenticatedGuard, '/cours'))).toBe('/connexion?retour=%2Fcours');
   });
 
   it('gardeAuthentifie laisse passer un connecté', () => {
-    configurer(compte());
+    configurer(account());
 
-    expect(executer(gardeAuthentifie)).toBe(true);
+    expect(run(authenticatedGuard)).toBe(true);
   });
 
   it('gardeAuthentifie impose le changement du mot de passe temporaire', () => {
-    configurer(compte({ doitChangerMotDePasse: true }));
+    configurer(account({ mustChangePassword: true }));
 
-    expect(url(executer(gardeAuthentifie))).toBe('/changer-mot-de-passe');
+    expect(url(run(authenticatedGuard))).toBe('/changer-mot-de-passe');
   });
 
   it('gardeConnecte accepte un mot de passe temporaire mais pas un visiteur', () => {
-    configurer(compte({ doitChangerMotDePasse: true }));
-    expect(executer(gardeConnecte)).toBe(true);
+    configurer(account({ mustChangePassword: true }));
+    expect(run(loggedInGuard)).toBe(true);
 
     TestBed.resetTestingModule();
     configurer(null);
-    expect(url(executer(gardeConnecte))).toBe('/connexion');
+    expect(url(run(loggedInGuard))).toBe('/connexion');
   });
 
   it('gardeInvite laisse passer un visiteur et renvoie un connecté vers l’application', () => {
     configurer(null);
-    expect(executer(gardeInvite)).toBe(true);
+    expect(run(guestGuard)).toBe(true);
 
     TestBed.resetTestingModule();
-    configurer(compte());
-    expect(url(executer(gardeInvite))).toBe('/dashboard');
+    configurer(account());
+    expect(url(run(guestGuard))).toBe('/dashboard');
   });
 
   it('gardePermission laisse passer ou renvoie au tableau de bord selon les droits', () => {
-    configurer(compte());
+    configurer(account());
 
-    expect(executer(gardePermission('read', 'Cours'))).toBe(true);
-    expect(url(executer(gardePermission('read', 'Borne')))).toBe('/dashboard');
+    expect(run(permissionGuard('read', 'Cours'))).toBe(true);
+    expect(url(run(permissionGuard('read', 'Borne')))).toBe('/dashboard');
   });
 });

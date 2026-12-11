@@ -1,58 +1,64 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ClientGraphql } from '../../core/api/client-graphql';
-import { Borne, BorneAvecCode, PageBornes, SaisieBorne, TAILLE_PAGE_BORNES } from './bornes.model';
+import {
+  Terminal,
+  TerminalWithCode,
+  TerminalsPageData,
+  TerminalInput,
+  TERMINALS_PAGE_SIZE,
+} from './bornes.model';
 
-const CHAMPS = 'id nom emplacement statut enLigne codeAppairage derniereActiviteLe creeLe';
+const FIELDS = 'id name location status online pairingCode lastActivityAt createdAt';
 
-const REQUETE_LISTER = `
-  query ($filtre: FiltreBornesInput) {
-    bornes(filtre: $filtre) { total elements { ${CHAMPS} } }
+const LIST_QUERY = `
+  query ($filter: TerminalFilterInput) {
+    terminals(filter: $filter) { total elements { ${FIELDS} } }
   }`;
 
-const REQUETE_CREER = `
-  mutation ($entree: CreerBorneInput!) {
-    creerBorne(entree: $entree) { codeAppairage borne { ${CHAMPS} } }
+const CREATE_QUERY = `
+  mutation ($input: CreateTerminalInput!) {
+    createTerminal(input: $input) { pairingCode terminal { ${FIELDS} } }
   }`;
 
-const REQUETE_REGENERER = `
+const REGENERATE_QUERY = `
   mutation ($id: ID!) {
-    regenererCodeAppairage(id: $id) { codeAppairage borne { ${CHAMPS} } }
+    regeneratePairingCode(id: $id) { pairingCode terminal { ${FIELDS} } }
   }`;
 
-const REQUETE_REVOQUER = `mutation ($id: ID!) { revoquerBorne(id: $id) { ${CHAMPS} } }`;
+const REVOKE_QUERY = `mutation ($id: ID!) { revokeTerminal(id: $id) { ${FIELDS} } }`;
 
-const REQUETE_SUPPRIMER = `mutation ($id: ID!) { supprimerBorne(id: $id) { id } }`;
+const DELETE_QUERY = `mutation ($id: ID!) { deleteTerminal(id: $id) { id } }`;
 
 @Injectable({ providedIn: 'root' })
-export class BornesService {
+export class TerminalsService {
   private readonly client = inject(ClientGraphql);
 
-  lister(page = 1, taillePage = TAILLE_PAGE_BORNES): Observable<PageBornes> {
+  list(page = 1, pageSize = TERMINALS_PAGE_SIZE): Observable<TerminalsPageData> {
     return this.client
-      .executer<{ bornes: PageBornes }>(REQUETE_LISTER, { filtre: { page, taillePage } })
-      .pipe(map((donnees) => donnees.bornes));
+      .run<{ terminals: TerminalsPageData }>(LIST_QUERY, { filter: { page, pageSize } })
+      .pipe(map((data) => data.terminals));
   }
 
-  creer(saisie: SaisieBorne): Observable<BorneAvecCode> {
+  create(entry: TerminalInput): Observable<TerminalWithCode> {
     return this.client
-      .executer<{ creerBorne: BorneAvecCode }>(REQUETE_CREER, { entree: saisie })
-      .pipe(map((donnees) => donnees.creerBorne));
+      .run<{ createTerminal: TerminalWithCode }>(CREATE_QUERY, { input: entry })
+      .pipe(map((data) => data.createTerminal));
   }
 
-  regenererCode(id: string): Observable<BorneAvecCode> {
+  regenerateCode(id: string): Observable<TerminalWithCode> {
     return this.client
-      .executer<{ regenererCodeAppairage: BorneAvecCode }>(REQUETE_REGENERER, { id })
-      .pipe(map((donnees) => donnees.regenererCodeAppairage));
+      .run<{ regeneratePairingCode: TerminalWithCode }>(REGENERATE_QUERY, { id })
+      .pipe(map((data) => data.regeneratePairingCode));
   }
 
-  revoquer(id: string): Observable<Borne> {
+  revoke(id: string): Observable<Terminal> {
     return this.client
-      .executer<{ revoquerBorne: Borne }>(REQUETE_REVOQUER, { id })
-      .pipe(map((donnees) => donnees.revoquerBorne));
+      .run<{ revokeTerminal: Terminal }>(REVOKE_QUERY, { id })
+      .pipe(map((data) => data.revokeTerminal));
   }
 
-  supprimer(id: string): Observable<void> {
-    return this.client.executer<unknown>(REQUETE_SUPPRIMER, { id }).pipe(map(() => undefined));
+  delete(id: string): Observable<void> {
+    return this.client.run<unknown>(DELETE_QUERY, { id }).pipe(map(() => undefined));
   }
 }

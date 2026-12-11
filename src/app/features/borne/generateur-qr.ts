@@ -5,7 +5,7 @@ import QRCode from 'qrcode';
 @Injectable({ providedIn: 'root' })
 export class GenerateurQr {
   /** Image PNG en data URL, avec une marge claire autour et une correction d'erreur moyenne. */
-  genererImage(contenu: string): Promise<string> {
-    return QRCode.toDataURL(contenu, { errorCorrectionLevel: 'M', margin: 2, width: 640 });
+  generateImage(content: string): Promise<string> {
+    return QRCode.toDataURL(content, { errorCorrectionLevel: 'M', margin: 2, width: 640 });
   }
 }

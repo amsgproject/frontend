@@ -1,62 +1,62 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, map, of, throwError } from 'rxjs';
-import { ErreurApi } from '../../core/api/client-graphql';
-import { Borne } from './bornes.model';
-import { BornesPage } from './bornes-page';
-import { BornesService } from './bornes.service';
+import { ApiError } from '../../core/api/client-graphql';
+import { Terminal } from './bornes.model';
+import { TerminalsPage } from './bornes-page';
+import { TerminalsService } from './bornes.service';
 
-const borne = (surcharge: Partial<Borne> = {}): Borne => ({
+const terminal = (override: Partial<Terminal> = {}): Terminal => ({
   id: 'b1',
-  nom: 'Entrée principale',
-  emplacement: 'Hall',
-  statut: 'ACTIVE',
-  enLigne: true,
-  codeAppairage: null,
-  derniereActiviteLe: '2026-12-10T08:00:00.000Z',
-  creeLe: '2026-12-09T08:00:00.000Z',
-  ...surcharge,
+  name: 'Entrée principale',
+  location: 'Hall',
+  status: 'ACTIVE',
+  online: true,
+  pairingCode: null,
+  lastActivityAt: '2026-12-10T08:00:00.000Z',
+  createdAt: '2026-12-09T08:00:00.000Z',
+  ...override,
 });
 
 describe('BornesPage', () => {
-  const creerPage = (lister: () => Observable<Borne[]>, extra: object = {}) => {
+  const createPage = (list: () => Observable<Terminal[]>, extra: object = {}) => {
     TestBed.configureTestingModule({
       providers: [
         {
-          provide: BornesService,
+          provide: TerminalsService,
           useValue: {
-            lister: () => lister().pipe(map((elements) => ({ elements, total: elements.length }))),
+            list: () => list().pipe(map((elements) => ({ elements, total: elements.length }))),
             ...extra,
           },
         },
       ],
     });
-    const fixture = TestBed.createComponent(BornesPage);
+    const fixture = TestBed.createComponent(TerminalsPage);
     fixture.detectChanges();
     return fixture;
   };
 
-  const texte = (fixture: ReturnType<typeof creerPage>) =>
+  const text = (fixture: ReturnType<typeof createPage>) =>
     (fixture.nativeElement as HTMLElement).textContent ?? '';
 
   it('affiche les bornes avec leur état', () => {
-    const fixture = creerPage(() =>
+    const fixture = createPage(() =>
       of([
-        borne(),
-        borne({ id: 'b2', nom: 'Accueil', enLigne: false }),
-        borne({ id: 'b3', nom: 'Ancienne', statut: 'REVOQUEE', enLigne: false }),
-        borne({ id: 'b4', nom: 'Nouvelle', statut: 'EN_ATTENTE', derniereActiviteLe: null }),
+        terminal(),
+        terminal({ id: 'b2', name: 'Accueil', online: false }),
+        terminal({ id: 'b3', name: 'Ancienne', status: 'REVOKED', online: false }),
+        terminal({ id: 'b4', name: 'Nouvelle', status: 'PENDING', lastActivityAt: null }),
       ]),
     );
 
-    expect(texte(fixture)).toContain('En ligne');
-    expect(texte(fixture)).toContain('Hors ligne');
-    expect(texte(fixture)).toContain('Révoquée');
-    expect(texte(fixture)).toContain("En attente d'appairage");
-    expect(texte(fixture)).toContain('Jamais utilisée');
+    expect(text(fixture)).toContain('En ligne');
+    expect(text(fixture)).toContain('Hors ligne');
+    expect(text(fixture)).toContain('Révoquée');
+    expect(text(fixture)).toContain("En attente d'appairage");
+    expect(text(fixture)).toContain('Jamais utilisée');
   });
 
   it("n'affiche pas les actions de révocation pour une borne déjà révoquée", () => {
-    const fixture = creerPage(() => of([borne({ statut: 'REVOQUEE', enLigne: false })]));
+    const fixture = createPage(() => of([terminal({ status: 'REVOKED', online: false })]));
 
     const libelles = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
@@ -67,103 +67,103 @@ describe('BornesPage', () => {
   });
 
   it("affiche l'état vide quand aucune borne n'existe", () => {
-    const fixture = creerPage(() => of([]));
+    const fixture = createPage(() => of([]));
 
-    expect(texte(fixture)).toContain('Aucune borne pour le moment');
+    expect(text(fixture)).toContain('Aucune borne pour le moment');
   });
 
   it("affiche l'erreur de l'API", () => {
-    const fixture = creerPage(() =>
-      throwError(() => new ErreurApi('RESEAU', 'Serveur injoignable')),
+    const fixture = createPage(() =>
+      throwError(() => new ApiError('RESEAU', 'Serveur injoignable')),
     );
 
-    expect(texte(fixture)).toContain('Serveur injoignable');
+    expect(text(fixture)).toContain('Serveur injoignable');
   });
 
   it('crée la borne, ferme la fenêtre et recharge la liste sans modal de code', () => {
-    const creer = vi.fn().mockReturnValue(of({ borne: borne(), codeAppairage: 'AB12CD34' }));
-    const lister = vi.fn().mockReturnValue(of([]));
-    const fixture = creerPage(lister, { creer });
+    const create = vi.fn().mockReturnValue(of({ terminal: terminal(), pairingCode: 'AB12CD34' }));
+    const list = vi.fn().mockReturnValue(of([]));
+    const fixture = createPage(list, { create });
     const page = fixture.componentInstance as unknown as {
-      ouvrir: (d: unknown) => void;
+      open: (d: unknown) => void;
       formulaire: { setValue: (v: object) => void };
-      creer: () => void;
+      create: () => void;
     };
 
-    page.ouvrir({ type: 'creation' });
-    page.formulaire.setValue({ nom: 'Entrée', emplacement: '' });
-    page.creer();
+    page.open({ type: 'creation' });
+    page.formulaire.setValue({ name: 'Entrée', location: '' });
+    page.create();
     fixture.detectChanges();
 
-    expect(creer).toHaveBeenCalledWith({ nom: 'Entrée' });
-    expect(lister).toHaveBeenCalledTimes(2);
+    expect(create).toHaveBeenCalledWith({ name: 'Entrée' });
+    expect(list).toHaveBeenCalledTimes(2);
     expect(fixture.nativeElement.querySelector('app-modale')).toBeNull();
-    expect(texte(fixture)).not.toContain('AB12CD34');
+    expect(text(fixture)).not.toContain('AB12CD34');
   });
 
   it('refuse un nom trop court sans appeler le serveur', () => {
-    const creer = vi.fn();
-    const fixture = creerPage(() => of([]), { creer });
+    const create = vi.fn();
+    const fixture = createPage(() => of([]), { create });
     const page = fixture.componentInstance as unknown as {
-      ouvrir: (d: unknown) => void;
+      open: (d: unknown) => void;
       formulaire: { setValue: (v: object) => void };
-      creer: () => void;
+      create: () => void;
     };
 
-    page.ouvrir({ type: 'creation' });
-    page.formulaire.setValue({ nom: 'A', emplacement: '' });
-    page.creer();
+    page.open({ type: 'creation' });
+    page.formulaire.setValue({ name: 'A', location: '' });
+    page.create();
 
-    expect(creer).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
   });
 
   it('affiche une colonne Code : masqué par défaut, visible à la demande', () => {
-    const fixture = creerPage(() =>
+    const fixture = createPage(() =>
       of([
-        borne({
-          statut: 'EN_ATTENTE',
-          enLigne: false,
-          codeAppairage: 'ZX81KLMN',
+        terminal({
+          status: 'PENDING',
+          online: false,
+          pairingCode: 'ZX81KLMN',
         }),
-        borne({ id: 'b2', nom: 'Ancienne', statut: 'EN_ATTENTE', enLigne: false }),
+        terminal({ id: 'b2', name: 'Ancienne', status: 'PENDING', online: false }),
       ]),
     );
     const racine = fixture.nativeElement as HTMLElement;
 
-    expect(texte(fixture)).toContain('Code');
-    expect(texte(fixture)).toContain('••••••••');
-    expect(texte(fixture)).not.toContain('ZX81KLMN');
-    expect(texte(fixture)).toContain('Code indisponible');
+    expect(text(fixture)).toContain('Code');
+    expect(text(fixture)).toContain('••••••••');
+    expect(text(fixture)).not.toContain('ZX81KLMN');
+    expect(text(fixture)).toContain('Code indisponible');
 
     racine
       .querySelector<HTMLElement>('button[aria-label="Afficher le code de Entrée principale"]')
       ?.click();
     fixture.detectChanges();
 
-    expect(texte(fixture)).toContain('ZX81KLMN');
+    expect(text(fixture)).toContain('ZX81KLMN');
   });
 
   it('pagine : affiche la page demandée et le total', () => {
-    const lister = vi.fn((page: number) =>
-      of({ elements: [borne({ id: `b${page}`, nom: `Borne page ${page}` })], total: 45 }),
+    const list = vi.fn((page: number) =>
+      of({ elements: [terminal({ id: `b${page}`, name: `Borne page ${page}` })], total: 45 }),
     );
     TestBed.configureTestingModule({
-      providers: [{ provide: BornesService, useValue: { lister } }],
+      providers: [{ provide: TerminalsService, useValue: { list } }],
     });
-    const fixture = TestBed.createComponent(BornesPage);
+    const fixture = TestBed.createComponent(TerminalsPage);
     fixture.detectChanges();
     const racine = fixture.nativeElement as HTMLElement;
 
     expect(racine.textContent).toContain('45');
     expect(racine.textContent).toContain('Page 1 sur 3');
-    expect(lister).toHaveBeenLastCalledWith(1, 20);
+    expect(list).toHaveBeenLastCalledWith(1, 20);
 
     Array.from(racine.querySelectorAll('button'))
       .find((b) => b.textContent?.includes('Suivant'))!
       .click();
     fixture.detectChanges();
 
-    expect(lister).toHaveBeenLastCalledWith(2, 20);
+    expect(list).toHaveBeenLastCalledWith(2, 20);
     expect(racine.textContent).toContain('Page 2 sur 3');
   });
 });

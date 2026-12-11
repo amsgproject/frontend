@@ -91,10 +91,10 @@
         </div>
         <div class="min-w-0">
           <p class="truncate text-[12.5px] leading-tight font-semibold text-[#111827]">
-            {{ nomComplet() }}
+            {{ fullName() }}
           </p>
           <p class="truncate text-[11px] leading-tight text-[#9CA3AF]">
-            {{ utilisateur()?.email }}
+            {{ user()?.email }}
           </p>
         </div>
       </a>
@@ -112,7 +112,7 @@
       <button
         type="button"
         aria-label="Se déconnecter"
-        (click)="deconnecter()"
+        (click)="logout()"
         class="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#9CA3AF] transition-colors hover:bg-[#ECEEF2]/70 hover:text-[#374151]"
       >
         <app-ui-icon name="logout" [size]="15" />

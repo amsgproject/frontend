@@ -11,7 +11,7 @@ import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
   host: { class: 'block' },
   template: `
     <label [for]="idChamp()" class="mb-1 block text-[12px] font-medium text-[#374151]">{{
-      libelle()
+      label()
     }}</label>
     <div class="relative">
       <input
@@ -32,9 +32,9 @@ import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
     </div>
   `,
 })
-export class ChampMotDePasse {
+export class PasswordField {
   readonly idChamp = input.required<string>();
-  readonly libelle = input.required<string>();
+  readonly label = input.required<string>();
   readonly controle = input.required<FormControl<string>>();
   readonly autocompletion = input('current-password');
   protected readonly visible = signal(false);

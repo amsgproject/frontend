@@ -1,16 +1,16 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { DirectivePeut } from './directive-peut';
-import { ServiceAuthentification } from './service-authentification';
+import { CanDirective } from './directive-peut';
+import { AuthenticationService } from './service-authentification';
 import { ServicePermissions } from './service-permissions';
 
 describe('ServicePermissions', () => {
   const configurer = (permissions: string | null) => {
-    const utilisateur = signal(permissions === null ? null : { permissions });
+    const user = signal(permissions === null ? null : { permissions });
     TestBed.configureTestingModule({
-      providers: [{ provide: ServiceAuthentification, useValue: { utilisateur } }],
+      providers: [{ provide: AuthenticationService, useValue: { user } }],
     });
-    return { service: TestBed.inject(ServicePermissions), utilisateur };
+    return { service: TestBed.inject(ServicePermissions), user };
   };
 
   it('lit les règles envoyées par l’API', () => {
@@ -18,58 +18,58 @@ describe('ServicePermissions', () => {
       JSON.stringify([{ action: 'read', subject: ['Cours', 'Classe'] }]),
     );
 
-    expect(service.peut('read', 'Cours')).toBe(true);
-    expect(service.peut('create', 'Cours')).toBe(false);
-    expect(service.peut('read', 'Borne')).toBe(false);
+    expect(service.can('read', 'Cours')).toBe(true);
+    expect(service.can('create', 'Cours')).toBe(false);
+    expect(service.can('read', 'Borne')).toBe(false);
   });
 
   it('« manage all » autorise tout', () => {
     const { service } = configurer(JSON.stringify([{ action: 'manage', subject: 'all' }]));
 
-    expect(service.peut('delete', 'Utilisateur')).toBe(true);
+    expect(service.can('delete', 'Utilisateur')).toBe(true);
   });
 
   it.each([[null], ['pas du json'], ['{"a":1}']])(
     'n’autorise rien sans règles valides (%s)',
-    (valeur) => {
-      const { service } = configurer(valeur);
+    (value) => {
+      const { service } = configurer(value);
 
-      expect(service.peut('read', 'Cours')).toBe(false);
+      expect(service.can('read', 'Cours')).toBe(false);
     },
   );
 
   it('suit la connexion et la déconnexion', () => {
-    const { service, utilisateur } = configurer(null);
-    expect(service.peut('read', 'Cours')).toBe(false);
+    const { service, user } = configurer(null);
+    expect(service.can('read', 'Cours')).toBe(false);
 
-    utilisateur.set({ permissions: JSON.stringify([{ action: 'read', subject: 'Cours' }]) });
+    user.set({ permissions: JSON.stringify([{ action: 'read', subject: 'Cours' }]) });
 
-    expect(service.peut('read', 'Cours')).toBe(true);
+    expect(service.can('read', 'Cours')).toBe(true);
   });
 });
 
 @Component({
-  imports: [DirectivePeut],
-  template: `<button *appPeut="['create', 'Utilisateur']">Ajouter</button>`,
+  imports: [CanDirective],
+  template: `<button *appCan="['create', 'Utilisateur']">Ajouter</button>`,
 })
 class Hote {}
 
 describe('DirectivePeut', () => {
   it('affiche l’élément seulement si le droit existe', async () => {
-    const utilisateur = signal({ permissions: '[]' });
+    const user = signal({ permissions: '[]' });
     TestBed.configureTestingModule({
-      providers: [{ provide: ServiceAuthentification, useValue: { utilisateur } }],
+      providers: [{ provide: AuthenticationService, useValue: { user } }],
     });
     const fixture = TestBed.createComponent(Hote);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('button')).toBeNull();
 
-    utilisateur.set({ permissions: JSON.stringify([{ action: 'manage', subject: 'all' }]) });
+    user.set({ permissions: JSON.stringify([{ action: 'manage', subject: 'all' }]) });
     fixture.detectChanges();
     expect(element.querySelector('button')).not.toBeNull();
 
-    utilisateur.set({ permissions: '[]' });
+    user.set({ permissions: '[]' });
     fixture.detectChanges();
     expect(element.querySelector('button')).toBeNull();
   });

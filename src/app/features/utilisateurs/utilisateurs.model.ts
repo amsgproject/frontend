@@ -1,56 +1,55 @@
-export type Role = 'ADMIN' | 'PROFESSEUR' | 'GESTIONNAIRE';
+export type Role = 'ADMIN' | 'TEACHER' | 'MANAGER';
 
-export const ROLES: { valeur: Role; libelle: string }[] = [
-  { valeur: 'ADMIN', libelle: 'Administrateur' },
-  { valeur: 'PROFESSEUR', libelle: 'Professeur' },
-  { valeur: 'GESTIONNAIRE', libelle: 'Gestionnaire' },
+export const ROLES: { value: Role; label: string }[] = [
+  { value: 'ADMIN', label: 'Administrateur' },
+  { value: 'TEACHER', label: 'Professeur' },
+  { value: 'MANAGER', label: 'Gestionnaire' },
 ];
 
-export const libelleRole = (role: Role): string =>
-  ROLES.find((r) => r.valeur === role)?.libelle ?? role;
+export const roleLabel = (role: Role): string => ROLES.find((r) => r.value === role)?.label ?? role;
 
-export interface Utilisateur {
+export interface User {
   id: string;
   email: string;
-  prenom: string;
-  nom: string;
+  firstName: string;
+  lastName: string;
   role: Role;
-  actif: boolean;
-  doitChangerMotDePasse: boolean;
-  creeLe: string;
+  active: boolean;
+  mustChangePassword: boolean;
+  createdAt: string;
 }
 
-export interface FicheProfesseur {
-  telephone: string | null;
+export interface TeacherProfile {
+  phone: string | null;
 }
 
-export interface DetailUtilisateur extends Utilisateur {
-  modifieLe: string;
-  professeur: FicheProfesseur | null;
+export interface UserDetail extends User {
+  updatedAt: string;
+  teacher: TeacherProfile | null;
 }
 
-export interface FiltreUtilisateurs {
-  recherche: string;
+export interface UserFilter {
+  search: string;
   role: Role | '';
-  actif: '' | 'true' | 'false';
+  active: '' | 'true' | 'false';
   page: number;
-  taillePage: number;
+  pageSize: number;
 }
 
-export interface PageUtilisateurs {
-  elements: Utilisateur[];
+export interface UsersPageData {
+  elements: User[];
   total: number;
 }
 
-export interface ResultatEnvoiIdentifiants {
-  utilisateur: Utilisateur;
-  courrielEnvoye: boolean;
+export interface CredentialsDeliveryResult {
+  user: User;
+  emailSent: boolean;
 }
 
-export interface SaisieUtilisateur {
+export interface UserInput {
   email: string;
-  prenom: string;
-  nom: string;
+  firstName: string;
+  lastName: string;
   role: Role;
-  professeur?: { telephone?: string };
+  teacher?: { phone?: string };
 }

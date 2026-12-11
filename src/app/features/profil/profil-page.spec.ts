@@ -1,36 +1,36 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
-import { ClientGraphql, ErreurApi } from '../../core/api/client-graphql';
-import { ServiceAuthentification } from '../../core/auth/service-authentification';
-import { ProfilPage } from './profil-page';
+import { ClientGraphql, ApiError } from '../../core/api/client-graphql';
+import { AuthenticationService } from '../../core/auth/service-authentification';
+import { ProfilePage } from './profil-page';
 
-const professeur = {
+const teacher = {
   email: 'awa@ecole.sn',
-  prenom: 'Awa',
-  nom: 'Diop',
-  role: 'PROFESSEUR',
-  creeLe: '2026-12-01T08:00:00.000Z',
-  professeur: { telephone: '770001122' },
+  firstName: 'Awa',
+  lastName: 'Diop',
+  role: 'TEACHER',
+  createdAt: '2026-12-01T08:00:00.000Z',
+  teacher: { phone: '770001122' },
 };
 
 describe('ProfilPage', () => {
-  const monter = (reponse: () => Observable<unknown>, auth: Record<string, unknown> = {}) => {
+  const monter = (response: () => Observable<unknown>, auth: Record<string, unknown> = {}) => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: ClientGraphql, useValue: { executer: reponse } },
-        { provide: ServiceAuthentification, useValue: auth },
+        { provide: ClientGraphql, useValue: { run: response } },
+        { provide: AuthenticationService, useValue: auth },
       ],
     });
-    const fixture = TestBed.createComponent(ProfilPage);
+    const fixture = TestBed.createComponent(ProfilePage);
     fixture.detectChanges();
     const racine = fixture.nativeElement as HTMLElement;
-    const saisir = (id: string, valeur: string) => {
+    const saisir = (id: string, value: string) => {
       const champ = racine.querySelector<HTMLInputElement>(`#${id}`)!;
-      champ.value = valeur;
+      champ.value = value;
       champ.dispatchEvent(new Event('input'));
       fixture.detectChanges();
     };
-    const envoyer = () => {
+    const send = () => {
       racine.querySelector('form')!.dispatchEvent(new Event('submit'));
       fixture.detectChanges();
     };
@@ -40,36 +40,34 @@ describe('ProfilPage', () => {
         .click();
       fixture.detectChanges();
     };
-    return { fixture, racine, saisir, envoyer, onglet };
+    return { fixture, racine, saisir, send, onglet };
   };
 
   it('affiche l’en-tête du compte et la fiche du professeur', () => {
-    const { racine } = monter(() => of({ moi: professeur }));
-    const texte = racine.textContent ?? '';
+    const { racine } = monter(() => of({ me: teacher }));
+    const text = racine.textContent ?? '';
 
-    expect(texte).toContain('Awa Diop');
-    expect(texte).toContain('Professeur');
-    expect(texte).toContain('AD');
-    expect(texte).toContain('770001122');
+    expect(text).toContain('Awa Diop');
+    expect(text).toContain('Professeur');
+    expect(text).toContain('AD');
+    expect(text).toContain('770001122');
   });
 
   it('n’affiche pas de fiche pour un compte sans fiche professeur', () => {
-    const { racine } = monter(() =>
-      of({ moi: { ...professeur, role: 'ADMIN', professeur: null } }),
-    );
+    const { racine } = monter(() => of({ me: { ...teacher, role: 'ADMIN', teacher: null } }));
 
     expect(racine.textContent).toContain('Administrateur');
     expect(racine.textContent).not.toContain('Taux horaire');
   });
 
   it('affiche le message d’erreur de l’API', () => {
-    const { racine } = monter(() => throwError(() => new ErreurApi('INTERDIT', 'Accès refusé')));
+    const { racine } = monter(() => throwError(() => new ApiError('FORBIDDEN', 'Accès refusé')));
 
     expect(racine.textContent).toContain('Accès refusé');
   });
 
   it('propose deux onglets et passe de l’un à l’autre', () => {
-    const { racine, onglet } = monter(() => of({ moi: professeur }));
+    const { racine, onglet } = monter(() => of({ me: teacher }));
 
     expect(racine.querySelector('#profil-prenom')).not.toBeNull();
     onglet('Mot de passe');
@@ -80,17 +78,17 @@ describe('ProfilPage', () => {
 
   describe('onglet Informations', () => {
     it('enregistre le prénom et le nom sans demander de mot de passe', () => {
-      const modifierMonProfil = vi.fn().mockReturnValue(of({}));
-      const { racine, saisir, envoyer } = monter(() => of({ moi: professeur }), {
-        modifierMonProfil,
+      const updateMyProfile = vi.fn().mockReturnValue(of({}));
+      const { racine, saisir, send } = monter(() => of({ me: teacher }), {
+        updateMyProfile,
       });
 
       saisir('profil-prenom', 'Fatou');
-      envoyer();
+      send();
 
-      expect(modifierMonProfil).toHaveBeenCalledWith({
-        prenom: 'Fatou',
-        nom: 'Diop',
+      expect(updateMyProfile).toHaveBeenCalledWith({
+        firstName: 'Fatou',
+        lastName: 'Diop',
         email: 'awa@ecole.sn',
       });
       expect(racine.querySelector('#profil-confirmation')).toBeNull();
@@ -98,47 +96,47 @@ describe('ProfilPage', () => {
     });
 
     it('désactive « Enregistrer » tant que rien n’a changé', () => {
-      const { racine } = monter(() => of({ moi: professeur }), {});
+      const { racine } = monter(() => of({ me: teacher }), {});
 
       expect(racine.querySelector<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
     });
 
     it('exige le mot de passe actuel pour changer d’e-mail', () => {
-      const modifierMonProfil = vi.fn().mockReturnValue(of({}));
-      const { racine, saisir, envoyer } = monter(() => of({ moi: professeur }), {
-        modifierMonProfil,
+      const updateMyProfile = vi.fn().mockReturnValue(of({}));
+      const { racine, saisir, send } = monter(() => of({ me: teacher }), {
+        updateMyProfile,
       });
 
       saisir('profil-email', 'nouveau@ecole.sn');
       expect(racine.querySelector('#profil-confirmation')).not.toBeNull();
-      envoyer();
-      expect(modifierMonProfil).not.toHaveBeenCalled();
+      send();
+      expect(updateMyProfile).not.toHaveBeenCalled();
 
       saisir('profil-confirmation', 'Mon-Mot-De-Passe-2026');
-      envoyer();
-      expect(modifierMonProfil).toHaveBeenCalledWith({
-        prenom: 'Awa',
-        nom: 'Diop',
+      send();
+      expect(updateMyProfile).toHaveBeenCalledWith({
+        firstName: 'Awa',
+        lastName: 'Diop',
         email: 'nouveau@ecole.sn',
-        motDePasseActuel: 'Mon-Mot-De-Passe-2026',
+        currentPassword: 'Mon-Mot-De-Passe-2026',
       });
     });
 
     it('affiche l’erreur quand l’adresse est déjà utilisée', () => {
-      const modifierMonProfil = vi
+      const updateMyProfile = vi
         .fn()
         .mockReturnValue(
           throwError(
-            () => new ErreurApi('EMAIL_DEJA_UTILISE', 'Cette adresse e-mail est déjà utilisée'),
+            () => new ApiError('EMAIL_ALREADY_USED', 'Cette adresse e-mail est déjà utilisée'),
           ),
         );
-      const { racine, saisir, envoyer } = monter(() => of({ moi: professeur }), {
-        modifierMonProfil,
+      const { racine, saisir, send } = monter(() => of({ me: teacher }), {
+        updateMyProfile,
       });
 
       saisir('profil-email', 'pris@ecole.sn');
       saisir('profil-confirmation', 'Mon-Mot-De-Passe-2026');
-      envoyer();
+      send();
 
       expect(racine.querySelector('[role="alert"]')?.textContent).toContain('déjà utilisée');
     });
@@ -146,57 +144,54 @@ describe('ProfilPage', () => {
 
   describe('onglet Mot de passe', () => {
     it('change le mot de passe puis confirme', () => {
-      const changerMonMotDePasse = vi.fn().mockReturnValue(of({}));
-      const { racine, saisir, envoyer, onglet } = monter(() => of({ moi: professeur }), {
-        changerMonMotDePasse,
+      const changeMyPassword = vi.fn().mockReturnValue(of({}));
+      const { racine, saisir, send, onglet } = monter(() => of({ me: teacher }), {
+        changeMyPassword,
       });
       onglet('Mot de passe');
 
       saisir('mdp-ancien', 'Ancien-Mot-De-Passe-1');
       saisir('mdp-nouveau', 'Nouveau-Solide-2026');
       saisir('mdp-confirmation', 'Nouveau-Solide-2026');
-      envoyer();
+      send();
 
-      expect(changerMonMotDePasse).toHaveBeenCalledWith(
-        'Ancien-Mot-De-Passe-1',
-        'Nouveau-Solide-2026',
-      );
+      expect(changeMyPassword).toHaveBeenCalledWith('Ancien-Mot-De-Passe-1', 'Nouveau-Solide-2026');
       expect(racine.textContent).toContain('Votre mot de passe a été modifié');
     });
 
     it('refuse deux saisies différentes sans appeler l’API', () => {
-      const changerMonMotDePasse = vi.fn();
-      const { saisir, envoyer, onglet } = monter(() => of({ moi: professeur }), {
-        changerMonMotDePasse,
+      const changeMyPassword = vi.fn();
+      const { saisir, send, onglet } = monter(() => of({ me: teacher }), {
+        changeMyPassword,
       });
       onglet('Mot de passe');
 
       saisir('mdp-ancien', 'Ancien-Mot-De-Passe-1');
       saisir('mdp-nouveau', 'Nouveau-Solide-2026');
       saisir('mdp-confirmation', 'Autre-Chose-Solide-9');
-      envoyer();
+      send();
 
-      expect(changerMonMotDePasse).not.toHaveBeenCalled();
+      expect(changeMyPassword).not.toHaveBeenCalled();
     });
 
     it('affiche la raison quand le mot de passe est refusé', () => {
-      const changerMonMotDePasse = vi.fn().mockReturnValue(
+      const changeMyPassword = vi.fn().mockReturnValue(
         throwError(
           () =>
-            new ErreurApi('MOT_DE_PASSE_FAIBLE', 'faible', {
+            new ApiError('WEAK_PASSWORD', 'faible', {
               detail: 'Mot de passe trop courant',
             }),
         ),
       );
-      const { racine, saisir, envoyer, onglet } = monter(() => of({ moi: professeur }), {
-        changerMonMotDePasse,
+      const { racine, saisir, send, onglet } = monter(() => of({ me: teacher }), {
+        changeMyPassword,
       });
       onglet('Mot de passe');
 
       saisir('mdp-ancien', 'Ancien-Mot-De-Passe-1');
       saisir('mdp-nouveau', 'MotDePasse1234');
       saisir('mdp-confirmation', 'MotDePasse1234');
-      envoyer();
+      send();
 
       expect(racine.querySelector('[role="alert"]')?.textContent).toContain('trop courant');
     });

@@ -1,4 +1,4 @@
-const URL_API_PAR_DEFAUT = 'http://localhost:3000/graphql';
+const DEFAULT_API_URL = 'http://localhost:3000/graphql';
 
 declare global {
   interface Window {
@@ -7,7 +7,7 @@ declare global {
 }
 
 /** Adresse de l'API GraphQL, lue dans `config.js` pour changer d'environnement sans reconstruire. */
-export function lireUrlApi(): string {
+export function readApiUrl(): string {
   const url = typeof window === 'undefined' ? undefined : window.__CONFIG__?.apiUrl;
-  return url?.trim() || URL_API_PAR_DEFAUT;
+  return url?.trim() || DEFAULT_API_URL;
 }

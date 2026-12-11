@@ -1,36 +1,36 @@
-export type StatutBorne = 'EN_ATTENTE' | 'ACTIVE' | 'REVOQUEE';
+export type TerminalStatus = 'PENDING' | 'ACTIVE' | 'REVOKED';
 
-export interface Borne {
+export interface Terminal {
   id: string;
-  nom: string;
-  emplacement: string | null;
-  statut: StatutBorne;
-  enLigne: boolean;
+  name: string;
+  location: string | null;
+  status: TerminalStatus;
+  online: boolean;
   /** Code en attente d'être saisi sur l'appareil ; null une fois utilisé ou si la borne est révoquée. */
-  codeAppairage: string | null;
-  derniereActiviteLe: string | null;
-  creeLe: string;
+  pairingCode: string | null;
+  lastActivityAt: string | null;
+  createdAt: string;
 }
 
-export interface BorneAvecCode {
-  borne: Borne;
-  codeAppairage: string;
+export interface TerminalWithCode {
+  terminal: Terminal;
+  pairingCode: string;
 }
 
-export interface SaisieBorne {
-  nom: string;
-  emplacement?: string;
+export interface TerminalInput {
+  name: string;
+  location?: string;
 }
 
-export const LIBELLES_STATUT: Record<StatutBorne, string> = {
-  EN_ATTENTE: "En attente d'appairage",
+export const STATUS_LABELS: Record<TerminalStatus, string> = {
+  PENDING: "En attente d'appairage",
   ACTIVE: 'Active',
-  REVOQUEE: 'Révoquée',
+  REVOKED: 'Révoquée',
 };
 
-export interface PageBornes {
-  elements: Borne[];
+export interface TerminalsPageData {
+  elements: Terminal[];
   total: number;
 }
 
-export const TAILLE_PAGE_BORNES = 20;
+export const TERMINALS_PAGE_SIZE = 20;

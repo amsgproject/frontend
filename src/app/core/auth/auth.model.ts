@@ -1,25 +1,25 @@
-export type RoleUtilisateur = 'ADMIN' | 'PROFESSEUR' | 'GESTIONNAIRE';
+export type UserRole = 'ADMIN' | 'TEACHER' | 'MANAGER';
 
-export interface UtilisateurConnecte {
+export interface LoggedInUser {
   id: string;
   email: string;
-  prenom: string;
-  nom: string;
-  role: RoleUtilisateur;
-  doitChangerMotDePasse: boolean;
+  firstName: string;
+  lastName: string;
+  role: UserRole;
+  mustChangePassword: boolean;
   /** Règles CASL au format JSON, calculées par l'API. */
   permissions: string;
 }
 
-export interface ResultatConnexion {
+export interface LoginResult {
   accessToken: string;
-  expireDans: number;
-  utilisateur: UtilisateurConnecte;
+  expiresIn: number;
+  user: LoggedInUser;
 }
 
-export interface SaisieProfil {
-  prenom?: string;
-  nom?: string;
+export interface ProfileInput {
+  firstName?: string;
+  lastName?: string;
   email?: string;
-  motDePasseActuel?: string;
+  currentPassword?: string;
 }

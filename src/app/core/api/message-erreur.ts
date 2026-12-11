@@ -1,16 +1,16 @@
-import { ErreurApi } from './client-graphql';
+import { ApiError } from './client-graphql';
 
 /** Texte affiché à l'utilisateur pour une erreur de l'API. */
-export function messageErreur(erreur: unknown): string {
-  if (!(erreur instanceof ErreurApi)) return "Une erreur inattendue s'est produite.";
-  if (erreur.code === 'TROP_DE_REQUETES') {
-    const secondes = erreur.details.reessayerDansSecondes;
-    return secondes
-      ? `Trop de tentatives. Réessayez dans ${secondes} seconde${secondes > 1 ? 's' : ''}.`
+export function errorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return "Une erreur inattendue s'est produite.";
+  if (error.code === 'TOO_MANY_REQUESTS') {
+    const seconds = error.details.retryInSeconds;
+    return seconds
+      ? `Trop de tentatives. Réessayez dans ${seconds} seconde${seconds > 1 ? 's' : ''}.`
       : 'Trop de tentatives. Réessayez dans quelques instants.';
   }
-  if (erreur.code === 'MOT_DE_PASSE_FAIBLE' && erreur.details.detail) {
-    return `Mot de passe refusé : ${erreur.details.detail}.`;
+  if (error.code === 'WEAK_PASSWORD' && error.details.detail) {
+    return `Mot de passe refusé : ${error.details.detail}.`;
   }
-  return erreur.message;
+  return error.message;
 }

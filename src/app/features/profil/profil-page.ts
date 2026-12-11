@@ -10,11 +10,11 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { ClientGraphql, ErreurApi } from '../../core/api/client-graphql';
+import { ClientGraphql, ApiError } from '../../core/api/client-graphql';
 import { FUSEAU_ECOLE } from '../../core/config/ecole';
 import { OngletInformations } from './onglet-informations';
-import { OngletMotDePasse } from './onglet-mot-de-passe';
-import { LIBELLES_ROLE, MonProfil } from './profil.model';
+import { PasswordTab } from './onglet-mot-de-passe';
+import { LIBELLES_ROLE, MyProfile } from './profil.model';
 
 type OngletId = 'informations' | 'mot-de-passe';
 
@@ -25,26 +25,26 @@ const ONGLETS: { id: OngletId; titre: string }[] = [
 
 const REQUETE = `
   query {
-    moi { email prenom nom role creeLe professeur { telephone } }
+    me { email firstName lastName role createdAt teacher { phone } }
   }`;
 
 @Component({
   selector: 'app-profil-page',
   standalone: true,
-  imports: [DatePipe, OngletInformations, OngletMotDePasse],
+  imports: [DatePipe, OngletInformations, PasswordTab],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="mx-auto flex w-full max-w-[1160px] flex-col gap-6 px-5 py-6 sm:px-7">
       <header>
         <h1 class="text-[22px] font-semibold tracking-tight text-[#111827]">Profil</h1>
-        <p class="mt-0.5 text-[12.5px] text-[#9CA3AF]">Gérez votre compte et votre mot de passe</p>
+        <p class="mt-0.5 text-[12.5px] text-[#9CA3AF]">Gérez votre account et votre mot de passe</p>
       </header>
 
-      @if (erreur(); as message) {
+      @if (error(); as message) {
         <p role="alert" class="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
           {{ message }}
         </p>
-      } @else if (profil(); as p) {
+      } @else if (profile(); as p) {
         <section
           class="flex flex-wrap items-center gap-4 rounded-2xl border border-[#ECEEF2] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.02)]"
         >
@@ -56,7 +56,7 @@ const REQUETE = `
           </div>
           <div class="min-w-0 flex-1">
             <p class="truncate text-[17px] font-semibold text-[#111827]">
-              {{ p.prenom }} {{ p.nom }}
+              {{ p.firstName }} {{ p.lastName }}
             </p>
             <p class="truncate text-[12.5px] text-[#6B7280]">{{ p.email }}</p>
           </div>
@@ -64,10 +64,10 @@ const REQUETE = `
             <span
               class="inline-flex rounded-full bg-orange-50 px-2.5 py-1 text-[11px] font-semibold text-[#F2551C]"
             >
-              {{ libelleRole() }}
+              {{ roleLabel() }}
             </span>
             <span class="tabular-nums text-[11.5px] text-[#9CA3AF]">
-              Compte créé le {{ p.creeLe | date: 'dd/MM/yyyy' : fuseau }}
+              Compte créé le {{ p.createdAt | date: 'dd/MM/yyyy' : fuseau }}
             </span>
           </div>
         </section>
@@ -75,7 +75,7 @@ const REQUETE = `
         <div>
           <div
             role="tablist"
-            aria-label="Sections du profil"
+            aria-label="Sections du profile"
             class="flex gap-1 border-b border-[#ECEEF2]"
           >
             @for (onglet of onglets; track onglet.id) {
@@ -83,15 +83,15 @@ const REQUETE = `
                 type="button"
                 role="tab"
                 [id]="'onglet-' + onglet.id"
-                [attr.aria-selected]="ongletActif() === onglet.id"
+                [attr.aria-selected]="activeTab() === onglet.id"
                 [attr.aria-controls]="'panneau-' + onglet.id"
                 class="-mb-px cursor-pointer border-b-2 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F2551C]"
                 [class]="
-                  ongletActif() === onglet.id
+                  activeTab() === onglet.id
                     ? 'border-[#F2551C] text-[#111827]'
                     : 'border-transparent text-[#6B7280] hover:text-[#111827]'
                 "
-                (click)="ongletActif.set(onglet.id)"
+                (click)="activeTab.set(onglet.id)"
               >
                 {{ onglet.titre }}
               </button>
@@ -100,16 +100,16 @@ const REQUETE = `
 
           <section
             role="tabpanel"
-            [id]="'panneau-' + ongletActif()"
-            [attr.aria-labelledby]="'onglet-' + ongletActif()"
+            [id]="'panneau-' + activeTab()"
+            [attr.aria-labelledby]="'onglet-' + activeTab()"
             class="mt-4 rounded-2xl border border-[#ECEEF2] bg-white p-5 shadow-[0_1px_2px_rgba(16,24,40,0.02)]"
           >
-            @switch (ongletActif()) {
+            @switch (activeTab()) {
               @case ('informations') {
-                <app-onglet-informations [profil]="p" (enregistre)="charger()" />
-                @if (p.professeur; as fiche) {
+                <app-onglet-informations [profile]="p" (enregistre)="load()" />
+                @if (p.teacher; as profile) {
                   <div class="mt-6 max-w-xl border-t border-[#ECEEF2] pt-5">
-                    <h2 class="text-[13px] font-semibold text-[#111827]">Fiche professeur</h2>
+                    <h2 class="text-[13px] font-semibold text-[#111827]">Fiche teacher</h2>
                     <p class="mt-0.5 text-[11.5px] text-[#9CA3AF]">
                       Modifiable par l'administration.
                     </p>
@@ -117,7 +117,7 @@ const REQUETE = `
                       <div>
                         <dt class="text-[11.5px] text-[#9CA3AF]">Téléphone</dt>
                         <dd class="mt-0.5 font-medium text-[#111827]">
-                          {{ fiche.telephone || 'Non renseigné' }}
+                          {{ profile.phone || 'Non renseigné' }}
                         </dd>
                       </div>
                     </dl>
@@ -136,39 +136,39 @@ const REQUETE = `
     </div>
   `,
 })
-export class ProfilPage implements OnInit {
+export class ProfilePage implements OnInit {
   private readonly client = inject(ClientGraphql);
   private readonly destruction = inject(DestroyRef);
 
   protected readonly onglets = ONGLETS;
   protected readonly fuseau = FUSEAU_ECOLE;
-  protected readonly ongletActif = signal<OngletId>('informations');
-  protected readonly profil = signal<MonProfil | null>(null);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly activeTab = signal<OngletId>('informations');
+  protected readonly profile = signal<MyProfile | null>(null);
+  protected readonly error = signal<string | null>(null);
 
   protected readonly initiales = computed(() => {
-    const p = this.profil();
-    return p ? `${p.prenom.charAt(0)}${p.nom.charAt(0)}`.toUpperCase() : '';
+    const p = this.profile();
+    return p ? `${p.firstName.charAt(0)}${p.lastName.charAt(0)}`.toUpperCase() : '';
   });
-  protected readonly libelleRole = computed(() => {
-    const role = this.profil()?.role ?? '';
+  protected readonly roleLabel = computed(() => {
+    const role = this.profile()?.role ?? '';
     return LIBELLES_ROLE[role] ?? role;
   });
 
   ngOnInit(): void {
-    this.charger();
+    this.load();
   }
 
-  protected charger(): void {
+  protected load(): void {
     this.client
-      .executer<{ moi: MonProfil }>(REQUETE)
+      .run<{ me: MyProfile }>(REQUETE)
       .pipe(
-        map((donnees) => donnees.moi),
+        map((data) => data.me),
         takeUntilDestroyed(this.destruction),
       )
       .subscribe({
-        next: (profil) => this.profil.set(profil),
-        error: (e: ErreurApi) => this.erreur.set(e.message),
+        next: (profile) => this.profile.set(profile),
+        error: (e: ApiError) => this.error.set(e.message),
       });
   }
 }

@@ -1,11 +1,11 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { MongoAbility, RawRuleOf, createMongoAbility } from '@casl/ability';
-import { ServiceAuthentification } from './service-authentification';
+import { AuthenticationService } from './service-authentification';
 
 export type ActionPermission =
   'manage' | 'read' | 'create' | 'update' | 'delete' | 'activer' | 'valider';
 
-export type SujetPermission =
+export type PermissionSubject =
   | 'all'
   | 'Utilisateur'
   | 'Professeur'
@@ -18,7 +18,7 @@ export type SujetPermission =
   | 'Borne'
   | 'Parametre';
 
-type Droits = MongoAbility<[ActionPermission, SujetPermission]>;
+type Rights = MongoAbility<[ActionPermission, PermissionSubject]>;
 
 /**
  * Masquer une action n'est qu'un confort : l'API refuse de toute façon.
@@ -26,21 +26,21 @@ type Droits = MongoAbility<[ActionPermission, SujetPermission]>;
  */
 @Injectable({ providedIn: 'root' })
 export class ServicePermissions {
-  private readonly auth = inject(ServiceAuthentification);
+  private readonly auth = inject(AuthenticationService);
 
-  private readonly droits = computed<Droits>(() => {
-    const utilisateur = this.auth.utilisateur();
-    return createMongoAbility<Droits>(utilisateur ? this.lireRegles(utilisateur.permissions) : []);
+  private readonly rights = computed<Rights>(() => {
+    const user = this.auth.user();
+    return createMongoAbility<Rights>(user ? this.readRules(user.permissions) : []);
   });
 
-  peut(action: ActionPermission, sujet: SujetPermission): boolean {
-    return this.droits().can(action, sujet);
+  can(action: ActionPermission, subject: PermissionSubject): boolean {
+    return this.rights().can(action, subject);
   }
 
-  private lireRegles(json: string): RawRuleOf<Droits>[] {
+  private readRules(json: string): RawRuleOf<Rights>[] {
     try {
-      const regles: unknown = JSON.parse(json);
-      return Array.isArray(regles) ? (regles as RawRuleOf<Droits>[]) : [];
+      const rules: unknown = JSON.parse(json);
+      return Array.isArray(rules) ? (rules as RawRuleOf<Rights>[]) : [];
     } catch {
       return [];
     }

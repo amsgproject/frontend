@@ -7,16 +7,16 @@ import {
   signal,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ErreurApi } from '../../core/api/client-graphql';
-import { messageErreur } from '../../core/api/message-erreur';
+import { ApiError } from '../../core/api/client-graphql';
+import { errorMessage } from '../../core/api/message-erreur';
 import { CadreAuth } from '../../shared/components/cadre-auth/cadre-auth';
-import { AppareilBorneService } from './appareil-borne.service';
+import { TerminalDeviceService } from './appareil-borne.service';
 import {
-  DELAI_NOUVELLE_TENTATIVE_MS,
-  LONGUEUR_CODE_APPAIRAGE,
+  RETRY_DELAY_MS,
+  PAIRING_CODE_LENGTH,
   MARGE_ROTATION_MS,
-  MOTIF_CODE_APPAIRAGE,
-  QrBorne,
+  PAIRING_CODE_PATTERN,
+  TerminalQr,
 } from './borne.model';
 import { GenerateurQr } from './generateur-qr';
 
@@ -46,7 +46,7 @@ const MESSAGE_SESSION_PERDUE =
       }
       @case ('saisie') {
         <app-cadre-auth titre="Borne de pointage" sousTitre="Saisissez le code d'appairage">
-          <form [formGroup]="formulaire" (ngSubmit)="appairer()" class="space-y-4" novalidate>
+          <form [formGroup]="formulaire" (ngSubmit)="pair()" class="space-y-4" novalidate>
             @if (message()) {
               <p role="alert" class="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
                 {{ message() }}
@@ -62,11 +62,11 @@ const MESSAGE_SESSION_PERDUE =
                 autocomplete="off"
                 autocapitalize="none"
                 spellcheck="false"
-                [attr.maxlength]="longueurCode"
+                [attr.maxlength]="codeLength"
                 class="champ h-12 text-center font-mono text-[20px] tracking-[0.3em]"
               />
               <p class="mt-1 text-[11.5px] text-[#6B7280]">
-                {{ longueurCode }} caractères, fournis par l'administrateur.
+                {{ codeLength }} caractères, fournis par l'administrateur.
               </p>
             </div>
             <button type="submit" class="bouton-principal w-full" [disabled]="enCours()">
@@ -79,15 +79,15 @@ const MESSAGE_SESSION_PERDUE =
         <main
           class="flex min-h-screen flex-col items-center justify-center bg-[#F9FAFB] px-6 py-8 text-center"
         >
-          @if (qr(); as courant) {
-            <h1 class="text-[26px] font-semibold text-[#111827]">{{ courant.nomBorne }}</h1>
-            @if (courant.emplacementBorne) {
-              <p class="mt-1 text-[15px] text-[#6B7280]">{{ courant.emplacementBorne }}</p>
+          @if (qr(); as current) {
+            <h1 class="text-[26px] font-semibold text-[#111827]">{{ current.terminalName }}</h1>
+            @if (current.terminalLocation) {
+              <p class="mt-1 text-[15px] text-[#6B7280]">{{ current.terminalLocation }}</p>
             }
             <div
               class="mt-6 rounded-3xl border border-[#ECEEF2] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]"
             >
-              @if (image() && !horsLigne()) {
+              @if (image() && !offline()) {
                 <img
                   [src]="image()"
                   alt="QR de pointage à scanner avec votre téléphone"
@@ -98,7 +98,7 @@ const MESSAGE_SESSION_PERDUE =
                   class="flex h-[min(70vw,60vh)] w-[min(70vw,60vh)] items-center justify-center text-[14px] text-[#6B7280]"
                   role="status"
                 >
-                  {{ horsLigne() ? 'Connexion perdue, nouvelle tentative…' : 'Chargement…' }}
+                  {{ offline() ? 'Connexion perdue, nouvelle tentative…' : 'Chargement…' }}
                 </div>
               }
             </div>
@@ -115,7 +115,7 @@ const MESSAGE_SESSION_PERDUE =
               ></div>
             </div>
             <p class="mt-2 text-[12px] text-[#9CA3AF]">
-              Le QR change toutes les {{ courant.rotationSecondes }} secondes
+              Le QR change toutes les {{ current.rotationSeconds }} secondes
             </p>
           }
         </main>
@@ -123,21 +123,21 @@ const MESSAGE_SESSION_PERDUE =
     }
   `,
 })
-export class BornePage implements OnInit {
-  private readonly appareil = inject(AppareilBorneService);
+export class TerminalPage implements OnInit {
+  private readonly device = inject(TerminalDeviceService);
   private readonly generateur = inject(GenerateurQr);
 
-  protected readonly longueurCode = LONGUEUR_CODE_APPAIRAGE;
+  protected readonly codeLength = PAIRING_CODE_LENGTH;
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
-    code: ['', [Validators.required, Validators.pattern(MOTIF_CODE_APPAIRAGE)]],
+    code: ['', [Validators.required, Validators.pattern(PAIRING_CODE_PATTERN)]],
   });
 
   protected readonly etat = signal<Etat>('verification');
   protected readonly message = signal<string | null>(null);
   protected readonly enCours = signal(false);
-  protected readonly qr = signal<QrBorne | null>(null);
+  protected readonly qr = signal<TerminalQr | null>(null);
   protected readonly image = signal<string | null>(null);
-  protected readonly horsLigne = signal(false);
+  protected readonly offline = signal(false);
   protected readonly progression = signal(100);
 
   private minuterieQr?: ReturnType<typeof setTimeout>;
@@ -153,87 +153,87 @@ export class BornePage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.demanderQr();
+    this.requestQr();
   }
 
-  protected appairer(): void {
+  protected pair(): void {
     if (this.formulaire.invalid) {
       this.formulaire.markAllAsTouched();
-      this.message.set(`Le code comporte ${LONGUEUR_CODE_APPAIRAGE} lettres ou chiffres.`);
+      this.message.set(`Le code comporte ${PAIRING_CODE_LENGTH} lettres ou chiffres.`);
       return;
     }
     this.enCours.set(true);
     this.message.set(null);
-    this.appareil.appairer(this.formulaire.getRawValue().code.trim()).subscribe({
+    this.device.pair(this.formulaire.getRawValue().code.trim()).subscribe({
       next: () => {
         this.enCours.set(false);
         this.formulaire.reset();
-        this.demanderQr();
+        this.requestQr();
       },
       error: (e: unknown) => {
-        this.message.set(messageErreur(e));
+        this.message.set(errorMessage(e));
         this.enCours.set(false);
       },
     });
   }
 
-  private demanderQr(): void {
-    this.appareil.lireQr().subscribe({
+  private requestQr(): void {
+    this.device.readQr().subscribe({
       next: (qr) => void this.afficher(qr),
-      error: (e: unknown) => this.gererErreurQr(e),
+      error: (e: unknown) => this.handleQrError(e),
     });
   }
 
-  private async afficher(qr: QrBorne): Promise<void> {
+  private async afficher(qr: TerminalQr): Promise<void> {
     this.arreterMinuteries();
-    const debut = Date.now();
-    this.finRotation = debut + qr.expireDansMs;
-    const image = await this.generateur.genererImage(qr.contenu);
+    const start = Date.now();
+    this.finRotation = start + qr.expiresInMs;
+    const image = await this.generateur.generateImage(qr.content);
     if (this.detruit) return;
 
     this.qr.set(qr);
     this.image.set(image);
-    this.horsLigne.set(false);
+    this.offline.set(false);
     this.message.set(null);
     this.etat.set('affichage');
 
-    const dureeTotale = qr.rotationSecondes * 1000;
-    this.progression.set(this.partRestante(dureeTotale));
+    const totalDuration = qr.rotationSeconds * 1000;
+    this.progression.set(this.partRestante(totalDuration));
     this.minuterieBarre = setInterval(
-      () => this.progression.set(this.partRestante(dureeTotale)),
+      () => this.progression.set(this.partRestante(totalDuration)),
       250,
     );
     this.minuterieQr = setTimeout(
-      () => this.demanderQr(),
+      () => this.requestQr(),
       Math.max(0, this.finRotation - Date.now()) + MARGE_ROTATION_MS,
     );
   }
 
-  private gererErreurQr(erreur: unknown): void {
-    if (erreur instanceof ErreurApi && erreur.code === 'SESSION_BORNE_INVALIDE') {
-      this.revenirALaSaisie(this.qr() ? MESSAGE_SESSION_PERDUE : null);
+  private handleQrError(error: unknown): void {
+    if (error instanceof ApiError && error.code === 'TERMINAL_SESSION_INVALID') {
+      this.backToEntry(this.qr() ? MESSAGE_SESSION_PERDUE : null);
       return;
     }
     if (this.etat() === 'verification') {
       this.message.set('Connexion impossible, nouvelle tentative…');
     } else if (Date.now() >= this.finRotation) {
-      this.horsLigne.set(true);
+      this.offline.set(true);
     }
-    this.minuterieQr = setTimeout(() => this.demanderQr(), DELAI_NOUVELLE_TENTATIVE_MS);
+    this.minuterieQr = setTimeout(() => this.requestQr(), RETRY_DELAY_MS);
   }
 
-  private revenirALaSaisie(message: string | null): void {
+  private backToEntry(message: string | null): void {
     this.arreterMinuteries();
     this.qr.set(null);
     this.image.set(null);
-    this.horsLigne.set(false);
+    this.offline.set(false);
     this.message.set(message);
     this.etat.set('saisie');
   }
 
-  private partRestante(dureeTotale: number): number {
+  private partRestante(totalDuration: number): number {
     const restant = Math.max(0, this.finRotation - Date.now());
-    return Math.min(100, Math.round((restant / dureeTotale) * 100));
+    return Math.min(100, Math.round((restant / totalDuration) * 100));
   }
 
   private arreterMinuteries(): void {

@@ -11,40 +11,40 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Observable } from 'rxjs';
-import { ErreurApi } from '../../core/api/client-graphql';
+import { ApiError } from '../../core/api/client-graphql';
 import { FUSEAU_ECOLE } from '../../core/config/ecole';
 import { Modale } from '../../shared/components/modale/modale';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
-import { Borne, LIBELLES_STATUT, StatutBorne, TAILLE_PAGE_BORNES } from './bornes.model';
-import { BornesService } from './bornes.service';
+import { Terminal, STATUS_LABELS, TerminalStatus, TERMINALS_PAGE_SIZE } from './bornes.model';
+import { TerminalsService } from './bornes.service';
 
-type ActionConfirmable = 'regenerer' | 'revoquer' | 'supprimer';
+type ActionConfirmable = 'regenerate' | 'revoke' | 'delete';
 
 type Dialogue =
-  { type: 'creation' } | { type: 'confirmation'; action: ActionConfirmable; borne: Borne };
+  { type: 'creation' } | { type: 'confirmation'; action: ActionConfirmable; terminal: Terminal };
 
 const TEXTES_CONFIRMATION: Record<
   ActionConfirmable,
-  { titre: string; bouton: string; message: (b: Borne) => string; danger: boolean }
+  { titre: string; bouton: string; message: (b: Terminal) => string; danger: boolean }
 > = {
-  regenerer: {
+  regenerate: {
     titre: "Nouveau code d'appairage",
     bouton: 'Générer un code',
     message: (b) =>
-      `Un nouveau code sera généré pour « ${b.nom} ». L'appareil actuel, s'il y en a un, perdra son accès immédiatement.`,
+      `Un nouveau code sera généré pour « ${b.name} ». L'appareil actuel, s'il y en a un, perdra son accès immédiatement.`,
     danger: false,
   },
-  revoquer: {
+  revoke: {
     titre: 'Révoquer la borne',
     bouton: 'Révoquer',
     message: (b) =>
-      `« ${b.nom} » cessera de fonctionner immédiatement. Cette action est définitive pour cette borne.`,
+      `« ${b.name} » cessera de fonctionner immédiatement. Cette action est définitive pour cette borne.`,
     danger: true,
   },
-  supprimer: {
+  delete: {
     titre: 'Supprimer la borne',
     bouton: 'Supprimer',
-    message: (b) => `« ${b.nom} » sera révoquée et n'apparaîtra plus dans la liste.`,
+    message: (b) => `« ${b.name} » sera révoquée et n'apparaîtra plus dans la liste.`,
     danger: true,
   },
 };
@@ -56,71 +56,71 @@ const TEXTES_CONFIRMATION: Record<
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bornes-page.html',
 })
-export class BornesPage implements OnInit {
-  private readonly service = inject(BornesService);
+export class TerminalsPage implements OnInit {
+  private readonly service = inject(TerminalsService);
   private readonly destruction = inject(DestroyRef);
 
   protected readonly fuseau = FUSEAU_ECOLE;
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
-    nom: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
-    emplacement: ['', Validators.maxLength(120)],
+    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
+    location: ['', Validators.maxLength(120)],
   });
 
-  protected readonly bornes = signal<Borne[] | null>(null);
+  protected readonly terminals = signal<Terminal[] | null>(null);
   protected readonly page = signal(1);
   protected readonly total = signal(0);
   protected readonly totalPages = computed(() =>
-    Math.max(1, Math.ceil(this.total() / TAILLE_PAGE_BORNES)),
+    Math.max(1, Math.ceil(this.total() / TERMINALS_PAGE_SIZE)),
   );
   protected readonly chargement = signal(true);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly error = signal<string | null>(null);
   protected readonly dialogue = signal<Dialogue | null>(null);
   protected readonly operationEnCours = signal(false);
-  protected readonly erreurDialogue = signal<string | null>(null);
+  protected readonly dialogError = signal<string | null>(null);
   protected readonly codesVisibles = signal<ReadonlySet<string>>(new Set());
   protected readonly codeCopieId = signal<string | null>(null);
 
   ngOnInit(): void {
-    this.charger();
+    this.load();
   }
 
-  protected charger(): void {
+  protected load(): void {
     this.chargement.set(true);
-    this.erreur.set(null);
+    this.error.set(null);
     this.service
-      .lister(this.page(), TAILLE_PAGE_BORNES)
+      .list(this.page(), TERMINALS_PAGE_SIZE)
       .pipe(takeUntilDestroyed(this.destruction))
       .subscribe({
-        next: (resultat) => {
-          if (resultat.elements.length === 0 && this.page() > 1) {
+        next: (result) => {
+          if (result.elements.length === 0 && this.page() > 1) {
             this.page.set(this.page() - 1);
-            this.charger();
+            this.load();
             return;
           }
-          this.bornes.set(resultat.elements);
-          this.total.set(resultat.total);
+          this.terminals.set(result.elements);
+          this.total.set(result.total);
           this.chargement.set(false);
         },
-        error: (e: ErreurApi) => {
-          this.erreur.set(e.message);
+        error: (e: ApiError) => {
+          this.error.set(e.message);
           this.chargement.set(false);
         },
       });
   }
 
-  protected changerPage(page: number): void {
+  protected changePage(page: number): void {
     this.page.set(Math.min(Math.max(1, page), this.totalPages()));
-    this.charger();
+    this.load();
   }
 
-  protected ouvrir(dialogue: Dialogue): void {
-    this.erreurDialogue.set(null);
+  protected open(dialogue: Dialogue): void {
+    this.dialogError.set(null);
     this.dialogue.set(dialogue);
   }
 
   protected fermer(): void {
     this.dialogue.set(null);
-    this.erreurDialogue.set(null);
+    this.dialogError.set(null);
     this.formulaire.reset();
   }
 
@@ -128,61 +128,61 @@ export class BornesPage implements OnInit {
     return TEXTES_CONFIRMATION[action];
   }
 
-  protected libelleStatut(statut: StatutBorne): string {
-    return LIBELLES_STATUT[statut];
+  protected statusLabel(status: TerminalStatus): string {
+    return STATUS_LABELS[status];
   }
 
-  protected classeStatut(borne: Borne): string {
-    if (borne.statut === 'REVOQUEE') return 'bg-rose-50 text-rose-600';
-    if (borne.statut === 'EN_ATTENTE') return 'bg-amber-50 text-amber-700';
-    return borne.enLigne ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F3F4F6] text-[#6B7280]';
+  protected statusClass(terminal: Terminal): string {
+    if (terminal.status === 'REVOKED') return 'bg-rose-50 text-rose-600';
+    if (terminal.status === 'PENDING') return 'bg-amber-50 text-amber-700';
+    return terminal.online ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F3F4F6] text-[#6B7280]';
   }
 
-  protected texteStatut(borne: Borne): string {
-    if (borne.statut === 'ACTIVE') return borne.enLigne ? 'En ligne' : 'Hors ligne';
-    return this.libelleStatut(borne.statut);
+  protected statusText(terminal: Terminal): string {
+    if (terminal.status === 'ACTIVE') return terminal.online ? 'En ligne' : 'Hors ligne';
+    return this.statusLabel(terminal.status);
   }
 
-  protected creer(): void {
+  protected create(): void {
     if (this.formulaire.invalid) {
       this.formulaire.markAllAsTouched();
       return;
     }
-    const { nom, emplacement } = this.formulaire.getRawValue();
-    this.executer(
-      this.service.creer({
-        nom: nom.trim(),
-        ...(emplacement.trim() && { emplacement: emplacement.trim() }),
+    const { name, location } = this.formulaire.getRawValue();
+    this.run(
+      this.service.create({
+        name: name.trim(),
+        ...(location.trim() && { location: location.trim() }),
       }),
       () => {
         this.formulaire.reset();
         this.fermer();
-        this.charger();
+        this.load();
       },
     );
   }
 
-  protected executerAction(): void {
+  protected runAction(): void {
     const dialogue = this.dialogue();
     if (dialogue?.type !== 'confirmation') return;
-    const { action, borne } = dialogue;
+    const { action, terminal } = dialogue;
 
-    if (action === 'regenerer') {
-      this.executer(this.service.regenererCode(borne.id), () => {
+    if (action === 'regenerate') {
+      this.run(this.service.regenerateCode(terminal.id), () => {
         this.fermer();
-        this.charger();
+        this.load();
       });
       return;
     }
     const operation: Observable<unknown> =
-      action === 'revoquer' ? this.service.revoquer(borne.id) : this.service.supprimer(borne.id);
-    this.executer(operation, () => {
+      action === 'revoke' ? this.service.revoke(terminal.id) : this.service.delete(terminal.id);
+    this.run(operation, () => {
       this.fermer();
-      this.charger();
+      this.load();
     });
   }
 
-  protected basculerCodeBorne(id: string): void {
+  protected toggleTerminalCode(id: string): void {
     this.codesVisibles.update((ids) => {
       const suivants = new Set(ids);
       if (!suivants.delete(id)) suivants.add(id);
@@ -190,28 +190,28 @@ export class BornesPage implements OnInit {
     });
   }
 
-  protected async copierCodeBorne(borne: Borne): Promise<void> {
-    if (!borne.codeAppairage) return;
-    await navigator.clipboard.writeText(borne.codeAppairage);
-    this.codeCopieId.set(borne.id);
+  protected async copyTerminalCode(terminal: Terminal): Promise<void> {
+    if (!terminal.pairingCode) return;
+    await navigator.clipboard.writeText(terminal.pairingCode);
+    this.codeCopieId.set(terminal.id);
   }
 
-  protected champInvalide(champ: 'nom' | 'emplacement'): boolean {
+  protected invalidField(champ: 'name' | 'location'): boolean {
     const controle = this.formulaire.controls[champ];
     return controle.invalid && (controle.touched || controle.dirty);
   }
 
-  private executer<T>(operation: Observable<T>, succes: (resultat: T) => void): void {
+  private run<T>(operation: Observable<T>, succes: (result: T) => void): void {
     this.operationEnCours.set(true);
-    this.erreurDialogue.set(null);
+    this.dialogError.set(null);
     operation.pipe(takeUntilDestroyed(this.destruction)).subscribe({
-      next: (resultat) => {
+      next: (result) => {
         this.operationEnCours.set(false);
-        succes(resultat);
+        succes(result);
       },
-      error: (e: ErreurApi) => {
+      error: (e: ApiError) => {
         this.operationEnCours.set(false);
-        this.erreurDialogue.set(e.message);
+        this.dialogError.set(e.message);
       },
     });
   }

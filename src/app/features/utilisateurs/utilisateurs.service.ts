@@ -2,106 +2,103 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ClientGraphql } from '../../core/api/client-graphql';
 import {
-  FiltreUtilisateurs,
-  PageUtilisateurs,
-  SaisieUtilisateur,
-  DetailUtilisateur,
-  Utilisateur,
-  ResultatEnvoiIdentifiants,
+  UserFilter,
+  UsersPageData,
+  UserInput,
+  UserDetail,
+  User,
+  CredentialsDeliveryResult,
 } from './utilisateurs.model';
 
-const CHAMPS = 'id email prenom nom role actif doitChangerMotDePasse creeLe';
+const FIELDS = 'id email firstName lastName role active mustChangePassword createdAt';
 
-const REQUETE_LISTER = `
-  query ($filtre: FiltreUtilisateursInput) {
-    utilisateurs(filtre: $filtre) { total elements { ${CHAMPS} } }
+const LIST_QUERY = `
+  query ($filter: UserFilterInput) {
+    users(filter: $filter) { total elements { ${FIELDS} } }
   }`;
 
-const REQUETE_CREER = `
-  mutation ($entree: CreerUtilisateurInput!) {
-    creerUtilisateur(entree: $entree) { courrielEnvoye utilisateur { ${CHAMPS} } }
+const CREATE_QUERY = `
+  mutation ($input: CreateUserInput!) {
+    createUser(input: $input) { emailSent user { ${FIELDS} } }
   }`;
 
 const REQUETE_DETAIL = `
   query ($id: ID!) {
-    utilisateur(id: $id) { ${CHAMPS} modifieLe professeur { telephone } }
+    user(id: $id) { ${FIELDS} updatedAt teacher { phone } }
   }`;
 
-const REQUETE_MODIFIER = `
-  mutation ($id: ID!, $entree: ModifierUtilisateurInput!) {
-    modifierUtilisateur(id: $id, entree: $entree) { ${CHAMPS} }
+const UPDATE_QUERY = `
+  mutation ($id: ID!, $input: UpdateUserInput!) {
+    updateUser(id: $id, input: $input) { ${FIELDS} }
   }`;
 
 const REQUETE_ACTIVATION = `
-  mutation ($id: ID!, $actif: Boolean!) {
-    changerActivationUtilisateur(id: $id, actif: $actif) { ${CHAMPS} }
+  mutation ($id: ID!, $active: Boolean!) {
+    changeUserActivation(id: $id, active: $active) { ${FIELDS} }
   }`;
 
-const REQUETE_SUPPRIMER = `
-  mutation ($id: ID!) { supprimerUtilisateur(id: $id) { id } }`;
+const DELETE_QUERY = `
+  mutation ($id: ID!) { deleteUser(id: $id) { id } }`;
 
-const REQUETE_REINITIALISER = `
+const RESET_QUERY = `
   mutation ($id: ID!) {
-    reinitialiserMotDePasseUtilisateur(id: $id) { courrielEnvoye utilisateur { ${CHAMPS} } }
+    resetUserPassword(id: $id) { emailSent user { ${FIELDS} } }
   }`;
 
 @Injectable({ providedIn: 'root' })
-export class UtilisateursService {
+export class UsersService {
   private readonly client = inject(ClientGraphql);
 
-  lister(filtre: FiltreUtilisateurs): Observable<PageUtilisateurs> {
+  list(filter: UserFilter): Observable<UsersPageData> {
     const variables = {
-      filtre: {
-        page: filtre.page,
-        taillePage: filtre.taillePage,
-        ...(filtre.recherche.trim() && { recherche: filtre.recherche.trim() }),
-        ...(filtre.role && { role: filtre.role }),
-        ...(filtre.actif && { actif: filtre.actif === 'true' }),
+      filter: {
+        page: filter.page,
+        pageSize: filter.pageSize,
+        ...(filter.search.trim() && { search: filter.search.trim() }),
+        ...(filter.role && { role: filter.role }),
+        ...(filter.active && { active: filter.active === 'true' }),
       },
     };
     return this.client
-      .executer<{ utilisateurs: PageUtilisateurs }>(REQUETE_LISTER, variables)
-      .pipe(map((donnees) => donnees.utilisateurs));
+      .run<{ users: UsersPageData }>(LIST_QUERY, variables)
+      .pipe(map((data) => data.users));
   }
 
-  trouver(id: string): Observable<DetailUtilisateur> {
+  find(id: string): Observable<UserDetail> {
     return this.client
-      .executer<{ utilisateur: DetailUtilisateur }>(REQUETE_DETAIL, { id })
-      .pipe(map((donnees) => donnees.utilisateur));
+      .run<{ user: UserDetail }>(REQUETE_DETAIL, { id })
+      .pipe(map((data) => data.user));
   }
 
-  creer(saisie: SaisieUtilisateur): Observable<ResultatEnvoiIdentifiants> {
+  create(entry: UserInput): Observable<CredentialsDeliveryResult> {
     return this.client
-      .executer<{ creerUtilisateur: ResultatEnvoiIdentifiants }>(REQUETE_CREER, { entree: saisie })
-      .pipe(map((donnees) => donnees.creerUtilisateur));
+      .run<{ createUser: CredentialsDeliveryResult }>(CREATE_QUERY, { input: entry })
+      .pipe(map((data) => data.createUser));
   }
 
-  modifier(id: string, saisie: SaisieUtilisateur): Observable<Utilisateur> {
-    const { email, prenom, nom, role, professeur } = saisie;
+  update(id: string, entry: UserInput): Observable<User> {
+    const { email, firstName, lastName, role, teacher } = entry;
     return this.client
-      .executer<{ modifierUtilisateur: Utilisateur }>(REQUETE_MODIFIER, {
+      .run<{ updateUser: User }>(UPDATE_QUERY, {
         id,
-        entree: { email, prenom, nom, role, ...(professeur && { professeur }) },
+        input: { email, firstName, lastName, role, ...(teacher && { teacher }) },
       })
-      .pipe(map((donnees) => donnees.modifierUtilisateur));
+      .pipe(map((data) => data.updateUser));
   }
 
-  changerActivation(id: string, actif: boolean): Observable<Utilisateur> {
+  changeActivation(id: string, active: boolean): Observable<User> {
     return this.client
-      .executer<{ changerActivationUtilisateur: Utilisateur }>(REQUETE_ACTIVATION, { id, actif })
-      .pipe(map((donnees) => donnees.changerActivationUtilisateur));
+      .run<{ changeUserActivation: User }>(REQUETE_ACTIVATION, { id, active })
+      .pipe(map((data) => data.changeUserActivation));
   }
 
-  supprimer(id: string): Observable<void> {
-    return this.client.executer<unknown>(REQUETE_SUPPRIMER, { id }).pipe(map(() => undefined));
+  delete(id: string): Observable<void> {
+    return this.client.run<unknown>(DELETE_QUERY, { id }).pipe(map(() => undefined));
   }
 
-  reinitialiserMotDePasse(id: string): Observable<ResultatEnvoiIdentifiants> {
+  resetPassword(id: string): Observable<CredentialsDeliveryResult> {
     return this.client
-      .executer<{ reinitialiserMotDePasseUtilisateur: ResultatEnvoiIdentifiants }>(
-        REQUETE_REINITIALISER,
-        { id },
-      )
-      .pipe(map((donnees) => donnees.reinitialiserMotDePasseUtilisateur));
+      .run<{ resetUserPassword: CredentialsDeliveryResult }>(RESET_QUERY, { id })
+      .pipe(map((data) => data.resetUserPassword));
   }
 }

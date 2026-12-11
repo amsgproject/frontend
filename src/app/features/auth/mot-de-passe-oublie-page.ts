@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { messageErreur } from '../../core/api/message-erreur';
-import { ServiceAuthentification } from '../../core/auth/service-authentification';
+import { errorMessage } from '../../core/api/message-erreur';
+import { AuthenticationService } from '../../core/auth/service-authentification';
 import { CadreAuth } from '../../shared/components/cadre-auth/cadre-auth';
 
 @Component({
@@ -15,16 +15,16 @@ import { CadreAuth } from '../../shared/components/cadre-auth/cadre-auth';
       titre="Mot de passe oublié"
       sousTitre="Nous vous envoyons un lien pour en choisir un nouveau"
     >
-      @if (envoye()) {
+      @if (sent()) {
         <p role="status" class="rounded-lg bg-emerald-50 px-3 py-2.5 text-[13px] text-emerald-800">
           Si un compte existe pour cette adresse, un e-mail vient d'être envoyé. Le lien est valable
           30 minutes.
         </p>
       } @else {
         <form [formGroup]="formulaire" (ngSubmit)="valider()" class="space-y-4" novalidate>
-          @if (erreur()) {
+          @if (error()) {
             <p role="alert" class="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
-              {{ erreur() }}
+              {{ error() }}
             </p>
           }
           <div>
@@ -55,15 +55,15 @@ import { CadreAuth } from '../../shared/components/cadre-auth/cadre-auth';
     </app-cadre-auth>
   `,
 })
-export class MotDePasseOubliePage {
-  private readonly auth = inject(ServiceAuthentification);
+export class ForgotPasswordPage {
+  private readonly auth = inject(AuthenticationService);
 
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
   });
   protected readonly enCours = signal(false);
-  protected readonly envoye = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly sent = signal(false);
+  protected readonly error = signal<string | null>(null);
 
   protected valider(): void {
     if (this.formulaire.invalid) {
@@ -71,11 +71,11 @@ export class MotDePasseOubliePage {
       return;
     }
     this.enCours.set(true);
-    this.erreur.set(null);
-    this.auth.demanderReinitialisation(this.formulaire.getRawValue().email.trim()).subscribe({
-      next: () => this.envoye.set(true),
+    this.error.set(null);
+    this.auth.requestReset(this.formulaire.getRawValue().email.trim()).subscribe({
+      next: () => this.sent.set(true),
       error: (e: unknown) => {
-        this.erreur.set(messageErreur(e));
+        this.error.set(errorMessage(e));
         this.enCours.set(false);
       },
     });

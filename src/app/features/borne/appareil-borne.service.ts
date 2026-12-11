@@ -1,37 +1,37 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ClientGraphql } from '../../core/api/client-graphql';
-import { QrBorne, SessionBorne } from './borne.model';
+import { TerminalQr, TerminalSession } from './borne.model';
 
-const MUTATION_APPAIRER = `
-  mutation ($entree: AppairerBorneInput!) {
-    appairerBorne(entree: $entree) { sessionExpireLe borne { nom emplacement } }
+const PAIR_MUTATION = `
+  mutation ($input: PairTerminalInput!) {
+    pairTerminal(input: $input) { sessionExpiresAt terminal { name location } }
   }`;
 
 const REQUETE_QR = `
-  query { qrBorne { contenu expireDansMs rotationSecondes nomBorne emplacementBorne } }`;
+  query { qrTerminal { content expiresInMs rotationSeconds terminalName terminalLocation } }`;
 
 /**
  * La borne n'est pas un utilisateur : pas de jeton d'accès. Son identité est un cookie HttpOnly
  * posé par l'API à l'appairage, que ce code ne peut ni lire ni stocker.
  */
 @Injectable({ providedIn: 'root' })
-export class AppareilBorneService {
+export class TerminalDeviceService {
   private readonly client = inject(ClientGraphql);
 
-  appairer(code: string): Observable<SessionBorne> {
+  pair(code: string): Observable<TerminalSession> {
     return this.client
-      .executer<{ appairerBorne: SessionBorne }>(
-        MUTATION_APPAIRER,
-        { entree: { code } },
+      .run<{ pairTerminal: TerminalSession }>(
+        PAIR_MUTATION,
+        { input: { code } },
         { publique: true },
       )
-      .pipe(map((donnees) => donnees.appairerBorne));
+      .pipe(map((data) => data.pairTerminal));
   }
 
-  lireQr(): Observable<QrBorne> {
+  readQr(): Observable<TerminalQr> {
     return this.client
-      .executer<{ qrBorne: QrBorne }>(REQUETE_QR, {}, { publique: true })
-      .pipe(map((donnees) => donnees.qrBorne));
+      .run<{ qrTerminal: TerminalQr }>(REQUETE_QR, {}, { publique: true })
+      .pipe(map((data) => data.qrTerminal));
   }
 }

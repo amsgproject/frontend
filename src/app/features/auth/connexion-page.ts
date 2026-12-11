@@ -1,22 +1,22 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { messageErreur } from '../../core/api/message-erreur';
-import { ServiceAuthentification } from '../../core/auth/service-authentification';
+import { errorMessage } from '../../core/api/message-erreur';
+import { AuthenticationService } from '../../core/auth/service-authentification';
 import { CadreAuth } from '../../shared/components/cadre-auth/cadre-auth';
-import { ChampMotDePasse } from './champ-mot-de-passe';
+import { PasswordField } from './champ-mot-de-passe';
 
 @Component({
   selector: 'app-connexion-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, CadreAuth, ChampMotDePasse],
+  imports: [ReactiveFormsModule, RouterLink, CadreAuth, PasswordField],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-cadre-auth titre="Connexion" sousTitre="Accédez à votre espace Time Tracker">
       <form [formGroup]="formulaire" (ngSubmit)="valider()" class="space-y-4" novalidate>
-        @if (erreur()) {
+        @if (error()) {
           <p role="alert" class="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
-            {{ erreur() }}
+            {{ error() }}
           </p>
         }
         <div>
@@ -30,17 +30,17 @@ import { ChampMotDePasse } from './champ-mot-de-passe';
             autocomplete="username"
             class="champ"
           />
-          @if (invalide('email')) {
+          @if (invalid('email')) {
             <p class="mt-1 text-[11.5px] text-rose-600">Saisissez votre adresse e-mail.</p>
           }
         </div>
         <div>
           <app-champ-mot-de-passe
-            idChamp="motDePasse"
-            libelle="Mot de passe"
-            [controle]="formulaire.controls.motDePasse"
+            idChamp="password"
+            label="Mot de passe"
+            [controle]="formulaire.controls.password"
           />
-          @if (invalide('motDePasse')) {
+          @if (invalid('password')) {
             <p class="mt-1 text-[11.5px] text-rose-600">Saisissez votre mot de passe.</p>
           }
         </div>
@@ -58,20 +58,20 @@ import { ChampMotDePasse } from './champ-mot-de-passe';
     </app-cadre-auth>
   `,
 })
-export class ConnexionPage {
-  private readonly auth = inject(ServiceAuthentification);
+export class LoginPage {
+  private readonly auth = inject(AuthenticationService);
   private readonly routeur = inject(Router);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly formulaire = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
-    motDePasse: ['', Validators.required],
+    password: ['', Validators.required],
   });
   protected readonly enCours = signal(false);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly error = signal<string | null>(null);
 
-  protected invalide(nom: 'email' | 'motDePasse'): boolean {
-    const controle = this.formulaire.controls[nom];
+  protected invalid(lastName: 'email' | 'password'): boolean {
+    const controle = this.formulaire.controls[lastName];
     return controle.invalid && (controle.touched || controle.dirty);
   }
 
@@ -80,13 +80,13 @@ export class ConnexionPage {
       this.formulaire.markAllAsTouched();
       return;
     }
-    const { email, motDePasse } = this.formulaire.getRawValue();
+    const { email, password } = this.formulaire.getRawValue();
     this.enCours.set(true);
-    this.erreur.set(null);
-    this.auth.connexion(email.trim(), motDePasse).subscribe({
-      next: (utilisateur) => {
+    this.error.set(null);
+    this.auth.login(email.trim(), password).subscribe({
+      next: (user) => {
         const retour = this.route.snapshot.queryParamMap.get('retour');
-        const destination = utilisateur.doitChangerMotDePasse
+        const destination = user.mustChangePassword
           ? '/changer-mot-de-passe'
           : retour?.startsWith('/') && !retour.startsWith('//')
             ? retour
@@ -94,7 +94,7 @@ export class ConnexionPage {
         void this.routeur.navigateByUrl(destination);
       },
       error: (e: unknown) => {
-        this.erreur.set(messageErreur(e));
+        this.error.set(errorMessage(e));
         this.enCours.set(false);
       },
     });

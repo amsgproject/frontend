@@ -1,62 +1,62 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
-import { ErreurApi } from '../../core/api/client-graphql';
-import { DetailUtilisateurPage } from './detail-utilisateur-page';
-import { DetailUtilisateur } from './utilisateurs.model';
-import { UtilisateursService } from './utilisateurs.service';
+import { ApiError } from '../../core/api/client-graphql';
+import { UserDetailPage } from './detail-utilisateur-page';
+import { UserDetail } from './utilisateurs.model';
+import { UsersService } from './utilisateurs.service';
 
-const professeur: DetailUtilisateur = {
+const teacher: UserDetail = {
   id: 'u1',
   email: 'awa@ecole.sn',
-  prenom: 'Awa',
-  nom: 'Ndiaye',
-  role: 'PROFESSEUR',
-  actif: true,
-  doitChangerMotDePasse: true,
-  creeLe: '2026-12-10T08:00:00.000Z',
-  modifieLe: '2026-12-10T09:30:00.000Z',
-  professeur: { telephone: '770001122' },
+  firstName: 'Awa',
+  lastName: 'Ndiaye',
+  role: 'TEACHER',
+  active: true,
+  mustChangePassword: true,
+  createdAt: '2026-12-10T08:00:00.000Z',
+  updatedAt: '2026-12-10T09:30:00.000Z',
+  teacher: { phone: '770001122' },
 };
 
 describe('DetailUtilisateurPage', () => {
-  const creer = (trouver: () => Observable<DetailUtilisateur>, role = 'PROFESSEUR') => {
-    return montrer(trouver, role).texte;
+  const create = (find: () => Observable<UserDetail>, role = 'TEACHER') => {
+    return montrer(find, role).text;
   };
 
-  const montrer = (trouver: () => Observable<DetailUtilisateur>, role = 'PROFESSEUR') => {
+  const montrer = (find: () => Observable<UserDetail>, role = 'TEACHER') => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: UtilisateursService, useValue: { trouver } },
+        { provide: UsersService, useValue: { find } },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { data: { role }, paramMap: new Map([['id', 'u1']]) } },
         },
       ],
     });
-    const fixture = TestBed.createComponent(DetailUtilisateurPage);
+    const fixture = TestBed.createComponent(UserDetailPage);
     fixture.detectChanges();
     const racine = fixture.nativeElement as HTMLElement;
-    return { fixture, racine, texte: racine.textContent ?? '' };
+    return { fixture, racine, text: racine.textContent ?? '' };
   };
 
   it("affiche la fiche d'un professeur avec ses sections liées", () => {
-    const texte = creer(() => of(professeur));
+    const text = create(() => of(teacher));
 
-    expect(texte).toContain('Awa Ndiaye');
-    expect(texte).toContain('770001122');
-    expect(texte).toContain('10/12/2026 09:30');
-    expect(texte).toContain('Cours');
-    expect(texte).toContain('Pointages');
-    expect(texte).toContain('Facturation');
+    expect(text).toContain('Awa Ndiaye');
+    expect(text).toContain('770001122');
+    expect(text).toContain('10/12/2026 09:30');
+    expect(text).toContain('Cours');
+    expect(text).toContain('Pointages');
+    expect(text).toContain('Facturation');
   });
 
   it('change de contenu quand on choisit un onglet', () => {
-    const { fixture, racine } = montrer(() => of(professeur));
-    const onglet = (nom: string) =>
+    const { fixture, racine } = montrer(() => of(teacher));
+    const onglet = (lastName: string) =>
       Array.from(racine.querySelectorAll<HTMLElement>('[role="tab"]')).find((o) =>
-        o.textContent?.includes(nom),
+        o.textContent?.includes(lastName),
       );
 
     expect(racine.querySelector('[role="tabpanel"]')?.textContent).toContain('770001122');
@@ -71,32 +71,29 @@ describe('DetailUtilisateurPage', () => {
   });
 
   it('permet de naviguer entre onglets avec les flèches', () => {
-    const { fixture, racine } = montrer(() => of(professeur));
-    const premier = racine.querySelector<HTMLElement>('[role="tab"]');
+    const { fixture, racine } = montrer(() => of(teacher));
+    const first = racine.querySelector<HTMLElement>('[role="tab"]');
 
-    premier?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    first?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     fixture.detectChanges();
 
     expect(racine.querySelector('[role="tabpanel"]')?.textContent).toContain('cours enseignés');
   });
 
   it("n'affiche ni téléphone ni sections liées pour un gestionnaire", () => {
-    const texte = creer(
-      () => of({ ...professeur, role: 'GESTIONNAIRE', professeur: null }),
-      'GESTIONNAIRE',
-    );
+    const text = create(() => of({ ...teacher, role: 'MANAGER', teacher: null }), 'MANAGER');
 
-    expect(texte).toContain('Awa Ndiaye');
-    expect(texte).not.toContain('Téléphone');
-    expect(texte).not.toContain('Facturation');
-    expect(texte).not.toContain('Pointages');
+    expect(text).toContain('Awa Ndiaye');
+    expect(text).not.toContain('Téléphone');
+    expect(text).not.toContain('Facturation');
+    expect(text).not.toContain('Pointages');
   });
 
   it("affiche l'erreur quand la fiche ne se charge pas", () => {
-    const texte = creer(() =>
-      throwError(() => new ErreurApi('UTILISATEUR_INTROUVABLE', 'Utilisateur introuvable')),
+    const text = create(() =>
+      throwError(() => new ApiError('USER_NOT_FOUND', 'Utilisateur introuvable')),
     );
 
-    expect(texte).toContain('Utilisateur introuvable');
+    expect(text).toContain('Utilisateur introuvable');
   });
 });

@@ -10,12 +10,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { ErreurApi } from '../../core/api/client-graphql';
+import { ApiError } from '../../core/api/client-graphql';
 import { FUSEAU_ECOLE } from '../../core/config/ecole';
-import { ActionsUtilisateur } from './actions-utilisateur';
+import { UserActions } from './actions-utilisateur';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
-import { DetailUtilisateur, Role, libelleRole } from './utilisateurs.model';
-import { UtilisateursService } from './utilisateurs.service';
+import { UserDetail, Role, roleLabel } from './utilisateurs.model';
+import { UsersService } from './utilisateurs.service';
 
 interface SectionLiee {
   id: string;
@@ -24,7 +24,7 @@ interface SectionLiee {
 }
 
 /** Sections reliées à un professeur ; elles se rempliront avec les fonctionnalités correspondantes. */
-const SECTIONS_PROFESSEUR: SectionLiee[] = [
+const TEACHER_SECTIONS: SectionLiee[] = [
   { id: 'cours', titre: 'Cours', description: 'Les cours enseignés par ce professeur.' },
   { id: 'pointages', titre: 'Pointages', description: "L'historique de ses pointages." },
   {
@@ -37,12 +37,12 @@ const SECTIONS_PROFESSEUR: SectionLiee[] = [
 @Component({
   selector: 'app-detail-utilisateur-page',
   standalone: true,
-  imports: [ActionsUtilisateur, DatePipe, RouterLink, UiIcon],
+  imports: [UserActions, DatePipe, RouterLink, UiIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './detail-utilisateur-page.html',
 })
-export class DetailUtilisateurPage implements OnInit {
-  private readonly service = inject(UtilisateursService);
+export class UserDetailPage implements OnInit {
+  private readonly service = inject(UsersService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly destruction = inject(DestroyRef);
@@ -51,39 +51,39 @@ export class DetailUtilisateurPage implements OnInit {
   private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
 
   protected readonly fuseau = FUSEAU_ECOLE;
-  protected readonly libelleRole = libelleRole;
-  protected readonly retour = this.role === 'PROFESSEUR' ? '/professeurs' : '/gestionnaires';
-  protected readonly libelleRetour = this.role === 'PROFESSEUR' ? 'Professeurs' : 'Gestionnaires';
+  protected readonly roleLabel = roleLabel;
+  protected readonly retour = this.role === 'TEACHER' ? '/professeurs' : '/gestionnaires';
+  protected readonly backLabel = this.role === 'TEACHER' ? 'Professeurs' : 'Gestionnaires';
   protected readonly onglets: SectionLiee[] = [
     { id: 'informations', titre: 'Informations', description: '' },
-    ...(this.role === 'PROFESSEUR' ? SECTIONS_PROFESSEUR : []),
+    ...(this.role === 'TEACHER' ? TEACHER_SECTIONS : []),
   ];
-  protected readonly ongletActif = signal('informations');
+  protected readonly activeTab = signal('informations');
 
-  protected readonly detail = signal<DetailUtilisateur | null>(null);
+  protected readonly detail = signal<UserDetail | null>(null);
   protected readonly chargement = signal(true);
-  protected readonly erreur = signal<string | null>(null);
+  protected readonly error = signal<string | null>(null);
   protected readonly initiales = computed(() => {
     const d = this.detail();
-    return d ? `${d.prenom[0] ?? ''}${d.nom[0] ?? ''}`.toUpperCase() : '';
+    return d ? `${d.firstName[0] ?? ''}${d.lastName[0] ?? ''}`.toUpperCase() : '';
   });
 
   ngOnInit(): void {
-    this.charger();
+    this.load();
   }
 
   protected choisir(id: string): void {
-    this.ongletActif.set(id);
+    this.activeTab.set(id);
   }
 
   /** Navigation clavier d'un onglet à l'autre (flèches, début, fin). */
   protected naviguer(evenement: KeyboardEvent, index: number): void {
-    const dernier = this.onglets.length - 1;
+    const last = this.onglets.length - 1;
     const cible = {
-      ArrowRight: index === dernier ? 0 : index + 1,
-      ArrowLeft: index === 0 ? dernier : index - 1,
+      ArrowRight: index === last ? 0 : index + 1,
+      ArrowLeft: index === 0 ? last : index - 1,
       Home: 0,
-      End: dernier,
+      End: last,
     }[evenement.key];
     if (cible === undefined) return;
     evenement.preventDefault();
@@ -96,23 +96,23 @@ export class DetailUtilisateurPage implements OnInit {
   }
 
   /** Après une action : recharge la fiche sans réafficher l'écran de chargement. */
-  protected rafraichir(): void {
-    this.charger(false);
+  protected refresh(): void {
+    this.load(false);
   }
 
-  protected charger(avecChargement = true): void {
-    if (avecChargement) this.chargement.set(true);
-    this.erreur.set(null);
+  protected load(withLoading = true): void {
+    if (withLoading) this.chargement.set(true);
+    this.error.set(null);
     this.service
-      .trouver(this.id)
+      .find(this.id)
       .pipe(takeUntilDestroyed(this.destruction))
       .subscribe({
         next: (detail) => {
           this.detail.set(detail);
           this.chargement.set(false);
         },
-        error: (e: ErreurApi) => {
-          this.erreur.set(e.message);
+        error: (e: ApiError) => {
+          this.error.set(e.message);
           this.chargement.set(false);
         },
       });

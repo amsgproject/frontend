@@ -1,26 +1,26 @@
 import { Directive, TemplateRef, ViewContainerRef, effect, inject, input } from '@angular/core';
-import { ActionPermission, ServicePermissions, SujetPermission } from './service-permissions';
+import { ActionPermission, ServicePermissions, PermissionSubject } from './service-permissions';
 
-/** `<button *appPeut="['create', 'Utilisateur']">` : affiche l'élément seulement si le droit existe. */
-@Directive({ selector: '[appPeut]', standalone: true })
-export class DirectivePeut {
+/** `<button *appCan="['create', 'Utilisateur']">` : affiche l'élément seulement si le droit existe. */
+@Directive({ selector: '[appCan]', standalone: true })
+export class CanDirective {
   private readonly permissions = inject(ServicePermissions);
   private readonly modele = inject(TemplateRef);
   private readonly conteneur = inject(ViewContainerRef);
   private affiche = false;
 
-  readonly appPeut = input.required<readonly [ActionPermission, SujetPermission]>();
+  readonly appCan = input.required<readonly [ActionPermission, PermissionSubject]>();
 
   constructor() {
     effect(() => {
-      const [action, sujet] = this.appPeut();
-      const autorise = this.permissions.peut(action, sujet);
-      if (autorise && !this.affiche) {
+      const [action, subject] = this.appCan();
+      const allowed = this.permissions.can(action, subject);
+      if (allowed && !this.affiche) {
         this.conteneur.createEmbeddedView(this.modele);
-      } else if (!autorise && this.affiche) {
+      } else if (!allowed && this.affiche) {
         this.conteneur.clear();
       }
-      this.affiche = autorise;
+      this.affiche = allowed;
     });
   }
 }

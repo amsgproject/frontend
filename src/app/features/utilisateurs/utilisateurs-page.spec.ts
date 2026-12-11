@@ -1,63 +1,63 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { Observable, of, throwError } from 'rxjs';
-import { ErreurApi } from '../../core/api/client-graphql';
-import { PageUtilisateurs, Utilisateur } from './utilisateurs.model';
-import { UtilisateursPage } from './utilisateurs-page';
-import { UtilisateursService } from './utilisateurs.service';
+import { ApiError } from '../../core/api/client-graphql';
+import { UsersPageData, User } from './utilisateurs.model';
+import { UsersPage } from './utilisateurs-page';
+import { UsersService } from './utilisateurs.service';
 
-const awa: Utilisateur = {
+const awa: User = {
   id: 'u1',
   email: 'awa@ecole.sn',
-  prenom: 'Awa',
-  nom: 'Ndiaye',
-  role: 'PROFESSEUR',
-  actif: true,
-  doitChangerMotDePasse: true,
-  creeLe: '2026-12-10T08:00:00.000Z',
+  firstName: 'Awa',
+  lastName: 'Ndiaye',
+  role: 'TEACHER',
+  active: true,
+  mustChangePassword: true,
+  createdAt: '2026-12-10T08:00:00.000Z',
 };
 
 describe('UtilisateursPage', () => {
-  const creerPage = (lister: () => Observable<PageUtilisateurs>, extra: object = {}) => {
+  const createPage = (list: () => Observable<UsersPageData>, extra: object = {}) => {
     TestBed.configureTestingModule({
       providers: [
-        { provide: UtilisateursService, useValue: { lister, ...extra } },
-        { provide: ActivatedRoute, useValue: { snapshot: { data: { role: 'PROFESSEUR' } } } },
+        { provide: UsersService, useValue: { list, ...extra } },
+        { provide: ActivatedRoute, useValue: { snapshot: { data: { role: 'TEACHER' } } } },
       ],
     });
-    const fixture = TestBed.createComponent(UtilisateursPage);
+    const fixture = TestBed.createComponent(UsersPage);
     fixture.detectChanges();
     return fixture;
   };
 
-  const texte = (fixture: ReturnType<typeof creerPage>) =>
+  const text = (fixture: ReturnType<typeof createPage>) =>
     (fixture.nativeElement as HTMLElement).textContent ?? '';
 
   it('affiche les utilisateurs reçus', () => {
-    const fixture = creerPage(() => of({ elements: [awa], total: 1 }));
+    const fixture = createPage(() => of({ elements: [awa], total: 1 }));
 
-    expect(texte(fixture)).toContain('Awa Ndiaye');
-    expect(texte(fixture)).toContain('awa@ecole.sn');
-    expect(texte(fixture)).toContain('Professeurs');
-    expect(texte(fixture)).toContain('Mot de passe temporaire');
+    expect(text(fixture)).toContain('Awa Ndiaye');
+    expect(text(fixture)).toContain('awa@ecole.sn');
+    expect(text(fixture)).toContain('Professeurs');
+    expect(text(fixture)).toContain('Mot de passe temporaire');
   });
 
   it("affiche l'état vide quand il n'y a aucun compte", () => {
-    const fixture = creerPage(() => of({ elements: [], total: 0 }));
+    const fixture = createPage(() => of({ elements: [], total: 0 }));
 
-    expect(texte(fixture)).toContain('Aucun professeur pour le moment');
+    expect(text(fixture)).toContain('Aucun professeur pour le moment');
   });
 
   it("affiche l'erreur de l'API avec un bouton pour réessayer", () => {
-    const lister = vi
+    const list = vi
       .fn()
       .mockReturnValueOnce(
-        throwError(() => new ErreurApi('RESEAU', 'Impossible de joindre le serveur')),
+        throwError(() => new ApiError('RESEAU', 'Impossible de joindre le serveur')),
       )
       .mockReturnValue(of({ elements: [awa], total: 1 }));
-    const fixture = creerPage(lister);
+    const fixture = createPage(list);
 
-    expect(texte(fixture)).toContain('Impossible de joindre le serveur');
+    expect(text(fixture)).toContain('Impossible de joindre le serveur');
 
     const bouton = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
@@ -65,43 +65,41 @@ describe('UtilisateursPage', () => {
     bouton?.click();
     fixture.detectChanges();
 
-    expect(texte(fixture)).toContain('Awa Ndiaye');
+    expect(text(fixture)).toContain('Awa Ndiaye');
   });
 
   it("confirme l'envoi du courriel après une création réussie", () => {
-    const creer = vi.fn().mockReturnValue(of({ utilisateur: awa, courrielEnvoye: true }));
-    const fixture = creerPage(() => of({ elements: [], total: 0 }), { creer });
+    const create = vi.fn().mockReturnValue(of({ user: awa, emailSent: true }));
+    const fixture = createPage(() => of({ elements: [], total: 0 }), { create });
     const page = fixture.componentInstance as unknown as {
-      ouvrir: (d: unknown) => void;
-      enregistrer: (s: unknown) => void;
+      open: (d: unknown) => void;
+      save: (s: unknown) => void;
     };
 
-    page.ouvrir({ type: 'creation' });
-    page.enregistrer({ email: 'awa@ecole.sn', prenom: 'Awa', nom: 'Ndiaye', role: 'PROFESSEUR' });
+    page.open({ type: 'creation' });
+    page.save({ email: 'awa@ecole.sn', firstName: 'Awa', lastName: 'Ndiaye', role: 'TEACHER' });
     fixture.detectChanges();
 
-    expect(creer).toHaveBeenCalledOnce();
-    expect(texte(fixture)).toContain('a été envoyé à');
-    expect(texte(fixture)).not.toContain('Temporaire');
+    expect(create).toHaveBeenCalledOnce();
+    expect(text(fixture)).toContain('a été envoyé à');
+    expect(text(fixture)).not.toContain('Temporaire');
   });
 
   it("affiche l'erreur du serveur dans la fenêtre quand la création échoue", () => {
-    const creer = vi
+    const create = vi
       .fn()
-      .mockReturnValue(
-        throwError(() => new ErreurApi('EMAIL_DEJA_UTILISE', 'E-mail déjà utilisé')),
-      );
-    const fixture = creerPage(() => of({ elements: [], total: 0 }), { creer });
+      .mockReturnValue(throwError(() => new ApiError('EMAIL_ALREADY_USED', 'E-mail déjà utilisé')));
+    const fixture = createPage(() => of({ elements: [], total: 0 }), { create });
     const page = fixture.componentInstance as unknown as {
-      ouvrir: (d: unknown) => void;
-      enregistrer: (s: unknown) => void;
+      open: (d: unknown) => void;
+      save: (s: unknown) => void;
     };
 
-    page.ouvrir({ type: 'creation' });
-    page.enregistrer({ email: 'awa@ecole.sn', prenom: 'Awa', nom: 'Ndiaye', role: 'PROFESSEUR' });
+    page.open({ type: 'creation' });
+    page.save({ email: 'awa@ecole.sn', firstName: 'Awa', lastName: 'Ndiaye', role: 'TEACHER' });
     fixture.detectChanges();
 
-    expect(texte(fixture)).toContain('E-mail déjà utilisé');
-    expect(texte(fixture)).not.toContain('Temporaire');
+    expect(text(fixture)).toContain('E-mail déjà utilisé');
+    expect(text(fixture)).not.toContain('Temporaire');
   });
 });

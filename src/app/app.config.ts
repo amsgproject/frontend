@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { RAFRAICHISSEUR_SESSION } from './core/auth/jeton-acces';
-import { ServiceAuthentification } from './core/auth/service-authentification';
+import { AuthenticationService } from './core/auth/service-authentification';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -18,8 +18,8 @@ export const appConfig: ApplicationConfig = {
     {
       provide: RAFRAICHISSEUR_SESSION,
       useFactory: () => {
-        const auth = inject(ServiceAuthentification);
-        return () => auth.rafraichir();
+        const auth = inject(AuthenticationService);
+        return () => auth.refresh();
       },
     },
     // La session est restaurée (cookie de rafraîchissement) avant le premier affichage,
@@ -27,7 +27,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() =>
       globalThis.location?.pathname.startsWith('/borne')
         ? undefined
-        : inject(ServiceAuthentification).restaurer(),
+        : inject(AuthenticationService).restaurer(),
     ),
   ],
 };

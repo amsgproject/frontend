@@ -1,24 +1,24 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, InjectionToken, Injector, inject } from '@angular/core';
 import { Observable, catchError, map, switchMap, throwError } from 'rxjs';
-import { lireUrlApi } from '../config/config-execution';
-import { RAFRAICHISSEUR_SESSION, StockageJeton } from '../auth/jeton-acces';
+import { readApiUrl } from '../config/config-execution';
+import { RAFRAICHISSEUR_SESSION, TokenStorage } from '../auth/jeton-acces';
 
 export const URL_API = new InjectionToken<string>('URL_API', {
   providedIn: 'root',
-  factory: lireUrlApi,
+  factory: readApiUrl,
 });
 
-export interface DetailsErreur {
+export interface ErrorDetails {
   detail?: string;
-  reessayerDansSecondes?: number;
+  retryInSeconds?: number;
 }
 
-export class ErreurApi extends Error {
+export class ApiError extends Error {
   constructor(
     readonly code: string,
     message: string,
-    readonly details: DetailsErreur = {},
+    readonly details: ErrorDetails = {},
   ) {
     super(message);
   }
@@ -29,14 +29,14 @@ export interface OptionsRequete {
   publique?: boolean;
 }
 
-interface ErreurGraphql {
+interface GraphqlError {
   message: string;
-  extensions?: { code?: string } & DetailsErreur;
+  extensions?: { code?: string } & ErrorDetails;
 }
 
-interface ReponseGraphql<T> {
+interface GraphqlResponse<T> {
   data?: T | null;
-  errors?: ErreurGraphql[];
+  errors?: GraphqlError[];
 }
 
 const MESSAGE_RESEAU = 'Impossible de joindre le serveur. Vérifiez votre connexion.';
@@ -46,60 +46,58 @@ const MESSAGE_INCONNU = "Une erreur inattendue s'est produite.";
 export class ClientGraphql {
   private readonly http = inject(HttpClient);
   private readonly url = inject(URL_API);
-  private readonly stockage = inject(StockageJeton);
+  private readonly stockage = inject(TokenStorage);
   private readonly injector = inject(Injector);
 
   /** Une session expirée est renouvelée une seule fois, puis l'opération est rejouée. */
-  executer<T>(
+  run<T>(
     requete: string,
     variables: Record<string, unknown> = {},
     options: OptionsRequete = {},
   ): Observable<T> {
-    return this.envoyer<T>(requete, variables, options).pipe(
-      catchError((erreur: ErreurApi) => {
-        const rafraichir = options.publique
-          ? null
-          : this.injector.get(RAFRAICHISSEUR_SESSION, null);
-        if (erreur.code !== 'NON_AUTHENTIFIE' || !rafraichir) return throwError(() => erreur);
-        return rafraichir().pipe(switchMap(() => this.envoyer<T>(requete, variables, options)));
+    return this.send<T>(requete, variables, options).pipe(
+      catchError((error: ApiError) => {
+        const refresh = options.publique ? null : this.injector.get(RAFRAICHISSEUR_SESSION, null);
+        if (error.code !== 'NOT_AUTHENTICATED' || !refresh) return throwError(() => error);
+        return refresh().pipe(switchMap(() => this.send<T>(requete, variables, options)));
       }),
     );
   }
 
-  private envoyer<T>(
+  private send<T>(
     requete: string,
     variables: Record<string, unknown>,
     options: OptionsRequete,
   ): Observable<T> {
-    const jeton = this.stockage.jeton();
-    const entetes = jeton && !options.publique ? { Authorization: `Bearer ${jeton}` } : undefined;
+    const token = this.stockage.token();
+    const entetes = token && !options.publique ? { Authorization: `Bearer ${token}` } : undefined;
     return this.http
-      .post<ReponseGraphql<T>>(
+      .post<GraphqlResponse<T>>(
         this.url,
         { query: requete, variables },
         { headers: entetes, withCredentials: true },
       )
       .pipe(
-        map((reponse) => {
-          if (reponse.errors?.length) throw this.depuisErreurGraphql(reponse.errors[0]);
-          return reponse.data as T;
+        map((response) => {
+          if (response.errors?.length) throw this.fromGraphqlError(response.errors[0]);
+          return response.data as T;
         }),
-        catchError((erreur: unknown) => throwError(() => this.traduire(erreur))),
+        catchError((error: unknown) => throwError(() => this.traduire(error))),
       );
   }
 
-  private traduire(erreur: unknown): ErreurApi {
-    if (erreur instanceof ErreurApi) return erreur;
-    if (erreur instanceof HttpErrorResponse) {
-      if (erreur.status === 0) return new ErreurApi('RESEAU', MESSAGE_RESEAU);
-      const corps = erreur.error as ReponseGraphql<unknown> | null;
-      if (corps?.errors?.length) return this.depuisErreurGraphql(corps.errors[0]);
+  private traduire(error: unknown): ApiError {
+    if (error instanceof ApiError) return error;
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 0) return new ApiError('RESEAU', MESSAGE_RESEAU);
+      const body = error.error as GraphqlResponse<unknown> | null;
+      if (body?.errors?.length) return this.fromGraphqlError(body.errors[0]);
     }
-    return new ErreurApi('INCONNUE', MESSAGE_INCONNU);
+    return new ApiError('INCONNUE', MESSAGE_INCONNU);
   }
 
-  private depuisErreurGraphql(erreur: ErreurGraphql): ErreurApi {
-    const { code, detail, reessayerDansSecondes } = erreur.extensions ?? {};
-    return new ErreurApi(code ?? 'INCONNUE', erreur.message, { detail, reessayerDansSecondes });
+  private fromGraphqlError(error: GraphqlError): ApiError {
+    const { code, detail, retryInSeconds } = error.extensions ?? {};
+    return new ApiError(code ?? 'INCONNUE', error.message, { detail, retryInSeconds });
   }
 }

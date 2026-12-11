@@ -4,19 +4,19 @@
     class="inline-flex w-fit items-center gap-1.5 text-[12.5px] font-medium text-[#6B7280] transition-colors hover:text-[#111827]"
   >
     <app-ui-icon name="chevron-right" [size]="14" class="rotate-180" />
-    {{ libelleRetour }}
+    {{ backLabel }}
   </a>
 
   @if (chargement()) {
     <p class="py-16 text-center text-[13px] text-[#6B7280]" role="status">Chargement…</p>
-  } @else if (erreur(); as message) {
+  } @else if (error(); as message) {
     <div
       role="alert"
       class="flex flex-col items-center gap-3 rounded-2xl border border-[#F0F1F5] bg-[#F5F6F8] p-10 text-center"
     >
       <p class="text-[14px] font-semibold text-[#111827]">Impossible de charger la fiche</p>
       <p class="text-[12.5px] text-[#6B7280]">{{ message }}</p>
-      <button type="button" class="bouton-secondaire" (click)="charger()">Réessayer</button>
+      <button type="button" class="bouton-secondaire" (click)="load()">Réessayer</button>
     </div>
   } @else if (detail(); as d) {
     <header class="flex flex-wrap items-center gap-4">
@@ -27,21 +27,21 @@
       >
       <div class="min-w-0">
         <h1 class="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">
-          {{ d.prenom }} {{ d.nom }}
+          {{ d.firstName }} {{ d.lastName }}
         </h1>
         <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
           <span
             class="inline-flex rounded-full bg-[#F3F4F6] px-2.5 py-1 text-[11px] font-semibold text-[#4B5563]"
           >
-            {{ libelleRole(d.role) }}
+            {{ roleLabel(d.role) }}
           </span>
           <span
             class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold"
-            [class]="d.actif ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F3F4F6] text-[#6B7280]'"
+            [class]="d.active ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F3F4F6] text-[#6B7280]'"
           >
-            {{ d.actif ? 'Actif' : 'Désactivé' }}
+            {{ d.active ? 'Actif' : 'Désactivé' }}
           </span>
-          @if (d.doitChangerMotDePasse) {
+          @if (d.mustChangePassword) {
             <span
               class="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700"
             >
@@ -52,13 +52,13 @@
       </div>
       <app-actions-utilisateur
         class="ml-auto"
-        [utilisateur]="d"
-        [fiche]="d.professeur"
+        [user]="d"
+        [profile]="d.teacher"
         [titreModification]="
-          role === 'PROFESSEUR' ? 'Modifier le professeur' : 'Modifier le gestionnaire'
+          role === 'TEACHER' ? 'Modifier le professeur' : 'Modifier le gestionnaire'
         "
-        (modifie)="rafraichir()"
-        (supprime)="retourner()"
+        (updated)="refresh()"
+        (deleted)="retourner()"
       />
     </header>
 
@@ -73,12 +73,12 @@
             type="button"
             role="tab"
             [id]="'onglet-' + onglet.id"
-            [attr.aria-selected]="ongletActif() === onglet.id"
+            [attr.aria-selected]="activeTab() === onglet.id"
             [attr.aria-controls]="'panneau-' + onglet.id"
-            [attr.tabindex]="ongletActif() === onglet.id ? 0 : -1"
+            [attr.tabindex]="activeTab() === onglet.id ? 0 : -1"
             class="-mb-px cursor-pointer border-b-2 px-3.5 py-2.5 text-[13px] font-medium whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#F2551C]"
             [class]="
-              ongletActif() === onglet.id
+              activeTab() === onglet.id
                 ? 'border-[#F2551C] text-[#111827]'
                 : 'border-transparent text-[#6B7280] hover:text-[#111827]'
             "
@@ -91,7 +91,7 @@
       </div>
 
       @for (onglet of onglets; track onglet.id) {
-        @if (ongletActif() === onglet.id) {
+        @if (activeTab() === onglet.id) {
           <section
             role="tabpanel"
             [id]="'panneau-' + onglet.id"
@@ -106,11 +106,11 @@
                   <dt class="text-[11.5px] text-[#9CA3AF]">Adresse e-mail</dt>
                   <dd class="mt-0.5 font-medium break-all text-[#111827]">{{ d.email }}</dd>
                 </div>
-                @if (d.role === 'PROFESSEUR') {
+                @if (d.role === 'TEACHER') {
                   <div>
                     <dt class="text-[11.5px] text-[#9CA3AF]">Téléphone</dt>
                     <dd class="mt-0.5 font-medium text-[#111827]">
-                      {{ d.professeur?.telephone || 'Non renseigné' }}
+                      {{ d.teacher?.phone || 'Non renseigné' }}
                     </dd>
                   </div>
                 }
@@ -118,7 +118,7 @@
                   <dt class="text-[11.5px] text-[#9CA3AF]">Mot de passe</dt>
                   <dd class="mt-0.5 font-medium text-[#111827]">
                     {{
-                      d.doitChangerMotDePasse
+                      d.mustChangePassword
                         ? 'Temporaire, à changer à la première connexion'
                         : "Défini par l'utilisateur"
                     }}
@@ -127,13 +127,13 @@
                 <div>
                   <dt class="text-[11.5px] text-[#9CA3AF]">Créé le</dt>
                   <dd class="tabular-nums mt-0.5 font-medium text-[#111827]">
-                    {{ d.creeLe | date: 'dd/MM/yyyy HH:mm' : fuseau }}
+                    {{ d.createdAt | date: 'dd/MM/yyyy HH:mm' : fuseau }}
                   </dd>
                 </div>
                 <div>
                   <dt class="text-[11.5px] text-[#9CA3AF]">Dernière modification</dt>
                   <dd class="tabular-nums mt-0.5 font-medium text-[#111827]">
-                    {{ d.modifieLe | date: 'dd/MM/yyyy HH:mm' : fuseau }}
+                    {{ d.updatedAt | date: 'dd/MM/yyyy HH:mm' : fuseau }}
                   </dd>
                 </div>
               </dl>

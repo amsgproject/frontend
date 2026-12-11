@@ -7,10 +7,10 @@
       </p>
     </div>
     <div class="flex items-center gap-1.5">
-      <button type="button" class="bouton-icone" aria-label="Actualiser" (click)="charger()">
+      <button type="button" class="bouton-icone" aria-label="Actualiser" (click)="load()">
         <app-ui-icon name="refresh" [size]="17" />
       </button>
-      <button type="button" class="bouton-principal" (click)="ouvrir({ type: 'creation' })">
+      <button type="button" class="bouton-principal" (click)="open({ type: 'creation' })">
         <app-ui-icon name="plus-circle" [size]="15" />
         Nouvelle borne
       </button>
@@ -20,7 +20,7 @@
   <section aria-label="Liste des bornes" class="space-y-2.5">
     <div class="flex items-center justify-between px-0.5">
       <h2 class="text-[13.5px] font-semibold text-[#111827]">Appareils</h2>
-      @if (bornes(); as liste) {
+      @if (terminals(); as liste) {
         <p class="text-[12.5px] text-[#9CA3AF]">
           <span class="tabular-nums font-semibold text-[#111827]">{{ total() }}</span>
           {{ total() > 1 ? 'bornes' : 'borne' }}
@@ -33,20 +33,20 @@
         class="space-y-2 rounded-xl border border-[#ECEEF2]/80 bg-[#FAFAFB] p-3"
         [attr.aria-busy]="chargement()"
       >
-        @if (erreur(); as message) {
+        @if (error(); as message) {
           <div
             role="alert"
             class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-rose-200 bg-white px-4 py-10 text-center"
           >
             <p class="text-[13px] font-semibold text-rose-700">Impossible de charger les bornes</p>
             <p class="text-[12.5px] text-[#6B7280]">{{ message }}</p>
-            <button type="button" class="bouton-secondaire" (click)="charger()">Réessayer</button>
+            <button type="button" class="bouton-secondaire" (click)="load()">Réessayer</button>
           </div>
-        } @else if (chargement() && !bornes()) {
+        } @else if (chargement() && !terminals()) {
           @for (ligne of [1, 2]; track ligne) {
             <div class="h-[60px] animate-pulse rounded-xl border border-[#ECEEF2] bg-white"></div>
           }
-        } @else if (bornes()?.length === 0) {
+        } @else if (terminals()?.length === 0) {
           <div
             class="flex flex-col items-center gap-1 rounded-xl border border-dashed border-[#E5E7EB] bg-white px-4 py-10 text-center"
           >
@@ -66,7 +66,7 @@
             <span>Activité</span>
             <span></span>
           </div>
-          @for (borne of bornes(); track borne.id) {
+          @for (terminal of terminals(); track terminal.id) {
             <article
               class="rounded-xl border border-[#ECEEF2] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(16,24,40,0.02)]"
             >
@@ -74,42 +74,44 @@
                 class="grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1.3fr)_150px_170px_minmax(0,1fr)_100px]"
               >
                 <div class="min-w-0">
-                  <p class="truncate text-[13px] font-semibold text-[#111827]">{{ borne.nom }}</p>
+                  <p class="truncate text-[13px] font-semibold text-[#111827]">
+                    {{ terminal.name }}
+                  </p>
                   <p class="truncate text-[12px] text-[#9CA3AF]">
-                    {{ borne.emplacement || 'Emplacement non précisé' }}
+                    {{ terminal.location || 'Emplacement non précisé' }}
                   </p>
                 </div>
 
                 <span
                   class="inline-flex w-fit rounded-full px-2.5 py-1 text-[11px] font-semibold"
-                  [class]="classeStatut(borne)"
+                  [class]="statusClass(terminal)"
                 >
-                  {{ texteStatut(borne) }}
+                  {{ statusText(terminal) }}
                 </span>
 
                 <div class="min-w-0">
-                  @if (borne.codeAppairage; as code) {
+                  @if (terminal.pairingCode; as code) {
                     <div class="flex items-center gap-1">
                       <code
                         class="tabular-nums text-[13px] font-semibold tracking-[0.12em] text-[#111827]"
-                        >{{ codesVisibles().has(borne.id) ? code : '••••••••' }}</code
+                        >{{ codesVisibles().has(terminal.id) ? code : '••••••••' }}</code
                       >
                       <button
                         type="button"
                         class="bouton-icone !h-7 !w-7"
                         [title]="
-                          codesVisibles().has(borne.id) ? 'Masquer le code' : 'Afficher le code'
+                          codesVisibles().has(terminal.id) ? 'Masquer le code' : 'Afficher le code'
                         "
                         [attr.aria-label]="
-                          (codesVisibles().has(borne.id) ? 'Masquer' : 'Afficher') +
+                          (codesVisibles().has(terminal.id) ? 'Masquer' : 'Afficher') +
                           ' le code de ' +
-                          borne.nom
+                          terminal.name
                         "
-                        [attr.aria-pressed]="codesVisibles().has(borne.id)"
-                        (click)="basculerCodeBorne(borne.id)"
+                        [attr.aria-pressed]="codesVisibles().has(terminal.id)"
+                        (click)="toggleTerminalCode(terminal.id)"
                       >
                         <app-ui-icon
-                          [name]="codesVisibles().has(borne.id) ? 'eye-off' : 'eye'"
+                          [name]="codesVisibles().has(terminal.id) ? 'eye-off' : 'eye'"
                           [size]="14"
                         />
                       </button>
@@ -117,36 +119,36 @@
                         type="button"
                         class="bouton-icone !h-7 !w-7"
                         title="Copier le code"
-                        [attr.aria-label]="'Copier le code de ' + borne.nom"
-                        (click)="copierCodeBorne(borne)"
+                        [attr.aria-label]="'Copier le code de ' + terminal.name"
+                        (click)="copyTerminalCode(terminal)"
                       >
                         <app-ui-icon name="copy" [size]="14" />
                       </button>
                     </div>
                   } @else {
                     <p class="text-[12px] text-[#9CA3AF]">
-                      {{ borne.statut === 'EN_ATTENTE' ? 'Code indisponible' : '—' }}
+                      {{ terminal.status === 'PENDING' ? 'Code indisponible' : '—' }}
                     </p>
                   }
                 </div>
 
                 <p class="tabular-nums text-[11.5px] text-[#9CA3AF]">
-                  @if (borne.derniereActiviteLe) {
+                  @if (terminal.lastActivityAt) {
                     Dernière activité le
-                    {{ borne.derniereActiviteLe | date: 'dd/MM HH:mm' : fuseau }}
+                    {{ terminal.lastActivityAt | date: 'dd/MM HH:mm' : fuseau }}
                   } @else {
                     Jamais utilisée
                   }
                 </p>
 
                 <div class="flex items-center justify-end gap-0.5">
-                  @if (borne.statut !== 'REVOQUEE') {
+                  @if (terminal.status !== 'REVOKED') {
                     <button
                       type="button"
                       class="bouton-icone"
                       title="Nouveau code d'appairage"
-                      aria-label="Nouveau code d'appairage pour {{ borne.nom }}"
-                      (click)="ouvrir({ type: 'confirmation', action: 'regenerer', borne })"
+                      aria-label="Nouveau code d'appairage pour {{ terminal.name }}"
+                      (click)="open({ type: 'confirmation', action: 'regenerate', terminal })"
                     >
                       <app-ui-icon name="key" [size]="15" />
                     </button>
@@ -154,8 +156,8 @@
                       type="button"
                       class="bouton-icone"
                       title="Révoquer"
-                      aria-label="Révoquer {{ borne.nom }}"
-                      (click)="ouvrir({ type: 'confirmation', action: 'revoquer', borne })"
+                      aria-label="Révoquer {{ terminal.name }}"
+                      (click)="open({ type: 'confirmation', action: 'revoke', terminal })"
                     >
                       <app-ui-icon name="power" [size]="15" />
                     </button>
@@ -164,8 +166,8 @@
                     type="button"
                     class="bouton-icone hover:!text-rose-600"
                     title="Supprimer"
-                    aria-label="Supprimer {{ borne.nom }}"
-                    (click)="ouvrir({ type: 'confirmation', action: 'supprimer', borne })"
+                    aria-label="Supprimer {{ terminal.name }}"
+                    (click)="open({ type: 'confirmation', action: 'delete', terminal })"
                   >
                     <app-ui-icon name="trash" [size]="15" />
                   </button>
@@ -183,7 +185,7 @@
           type="button"
           class="bouton-secondaire !h-8 !px-3"
           [disabled]="page() <= 1"
-          (click)="changerPage(page() - 1)"
+          (click)="changePage(page() - 1)"
         >
           Précédent
         </button>
@@ -194,7 +196,7 @@
           type="button"
           class="bouton-secondaire !h-8 !px-3"
           [disabled]="page() >= totalPages()"
-          (click)="changerPage(page() + 1)"
+          (click)="changePage(page() + 1)"
         >
           Suivant
         </button>
@@ -203,23 +205,23 @@
   </section>
 </div>
 
-@if (dialogue(); as courant) {
-  @switch (courant.type) {
+@if (dialogue(); as current) {
+  @switch (current.type) {
     @case ('creation') {
       <app-modale titre="Nouvelle borne" (fermer)="fermer()">
-        <form [formGroup]="formulaire" (ngSubmit)="creer()" class="space-y-3.5" novalidate>
+        <form [formGroup]="formulaire" (ngSubmit)="create()" class="space-y-3.5" novalidate>
           <div>
             <label for="nom-borne" class="mb-1 block text-[12px] font-medium text-[#374151]"
               >Nom</label
             >
             <input
               id="nom-borne"
-              formControlName="nom"
+              formControlName="name"
               autocomplete="off"
               placeholder="Entrée principale"
               class="champ"
             />
-            @if (champInvalide('nom')) {
+            @if (invalidField('name')) {
               <p class="mt-1 text-[11.5px] text-rose-600">Au moins 2 caractères.</p>
             }
           </div>
@@ -229,13 +231,13 @@
             >
             <input
               id="emplacement-borne"
-              formControlName="emplacement"
+              formControlName="location"
               autocomplete="off"
               placeholder="Hall, bâtiment A"
               class="champ"
             />
           </div>
-          @if (erreurDialogue(); as message) {
+          @if (dialogError(); as message) {
             <p role="alert" class="rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
               {{ message }}
             </p>
@@ -250,11 +252,11 @@
       </app-modale>
     }
     @case ('confirmation') {
-      <app-modale [titre]="textesConfirmation(courant.action).titre" (fermer)="fermer()">
+      <app-modale [titre]="textesConfirmation(current.action).titre" (fermer)="fermer()">
         <p class="text-[13px] text-[#4B5563]">
-          {{ textesConfirmation(courant.action).message(courant.borne) }}
+          {{ textesConfirmation(current.action).message(current.terminal) }}
         </p>
-        @if (erreurDialogue(); as message) {
+        @if (dialogError(); as message) {
           <p role="alert" class="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-[12.5px] text-rose-700">
             {{ message }}
           </p>
@@ -264,12 +266,12 @@
           <button
             type="button"
             [class]="
-              textesConfirmation(courant.action).danger ? 'bouton-danger' : 'bouton-principal'
+              textesConfirmation(current.action).danger ? 'bouton-danger' : 'bouton-principal'
             "
             [disabled]="operationEnCours()"
-            (click)="executerAction()"
+            (click)="runAction()"
           >
-            {{ textesConfirmation(courant.action).bouton }}
+            {{ textesConfirmation(current.action).bouton }}
           </button>
         </div>
       </app-modale>

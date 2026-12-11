@@ -11,136 +11,132 @@ import {
   throwError,
 } from 'rxjs';
 import { ClientGraphql } from '../api/client-graphql';
-import { ResultatConnexion, SaisieProfil, UtilisateurConnecte } from './auth.model';
-import { StockageJeton } from './jeton-acces';
+import { LoginResult, ProfileInput, LoggedInUser } from './auth.model';
+import { TokenStorage } from './jeton-acces';
 
-const CHAMPS_SESSION = `
+const SESSION_FIELDS = `
   accessToken
-  expireDans
-  utilisateur { id email prenom nom role doitChangerMotDePasse permissions }
+  expiresIn
+  user { id email firstName lastName role mustChangePassword permissions }
 `;
 
-const MUTATION_CONNEXION = `
-  mutation Connexion($entree: ConnexionInput!) {
-    connexion(entree: $entree) { ${CHAMPS_SESSION} }
+const LOGIN_MUTATION = `
+  mutation Connexion($input: LoginInput!) {
+    login(input: $input) { ${SESSION_FIELDS} }
   }`;
 
-const MUTATION_MODIFIER_PROFIL = `
-  mutation ($entree: ModifierMonProfilInput!) {
-    modifierMonProfil(entree: $entree) { id email prenom nom role doitChangerMotDePasse permissions }
+const UPDATE_PROFILE_MUTATION = `
+  mutation ($input: UpdateMyProfileInput!) {
+    updateMyProfile(input: $input) { id email firstName lastName role mustChangePassword permissions }
   }`;
 
-const MUTATION_RAFRAICHIR = `mutation { rafraichirSession { ${CHAMPS_SESSION} } }`;
+const REFRESH_MUTATION = `mutation { refreshSession { ${SESSION_FIELDS} } }`;
 
-const MUTATION_CHANGER_MOT_DE_PASSE = `
-  mutation ($ancien: String, $nouveau: String!) {
-    changerMonMotDePasse(ancienMotDePasse: $ancien, nouveauMotDePasse: $nouveau) { ${CHAMPS_SESSION} }
+const CHANGE_PASSWORD_MUTATION = `
+  mutation ($oldPassword: String, $newPassword: String!) {
+    changeMyPassword(oldPassword: $oldPassword, newPassword: $newPassword) { ${SESSION_FIELDS} }
   }`;
 
 @Injectable({ providedIn: 'root' })
-export class ServiceAuthentification {
+export class AuthenticationService {
   private readonly client = inject(ClientGraphql);
-  private readonly stockage = inject(StockageJeton);
-  private rafraichissementEnCours?: Observable<void>;
+  private readonly stockage = inject(TokenStorage);
+  private refreshInProgress?: Observable<void>;
 
-  readonly utilisateur = signal<UtilisateurConnecte | null>(null);
-  readonly connecte = computed(() => this.utilisateur() !== null);
+  readonly user = signal<LoggedInUser | null>(null);
+  readonly loggedIn = computed(() => this.user() !== null);
 
   /** Au démarrage : le cookie de rafraîchissement permet de survivre à un rechargement de page. */
   restaurer(): Promise<void> {
-    return firstValueFrom(this.rafraichir().pipe(catchError(() => of(undefined))));
+    return firstValueFrom(this.refresh().pipe(catchError(() => of(undefined))));
   }
 
-  connexion(email: string, motDePasse: string): Observable<UtilisateurConnecte> {
+  login(email: string, password: string): Observable<LoggedInUser> {
     return this.client
-      .executer<{
-        connexion: ResultatConnexion;
-      }>(MUTATION_CONNEXION, { entree: { email, motDePasse } }, { publique: true })
+      .run<{
+        login: LoginResult;
+      }>(LOGIN_MUTATION, { input: { email, password } }, { publique: true })
       .pipe(
-        tap((donnees) => this.appliquer(donnees.connexion)),
-        map((donnees) => donnees.connexion.utilisateur),
+        tap((data) => this.apply(data.login)),
+        map((data) => data.login.user),
       );
   }
 
   /** Un seul renouvellement à la fois : les requêtes simultanées attendent le même. */
-  rafraichir(): Observable<void> {
-    this.rafraichissementEnCours ??= this.client
-      .executer<{ rafraichirSession: ResultatConnexion }>(
-        MUTATION_RAFRAICHIR,
-        {},
-        { publique: true },
-      )
+  refresh(): Observable<void> {
+    this.refreshInProgress ??= this.client
+      .run<{ refreshSession: LoginResult }>(REFRESH_MUTATION, {}, { publique: true })
       .pipe(
-        tap((donnees) => this.appliquer(donnees.rafraichirSession)),
+        tap((data) => this.apply(data.refreshSession)),
         map(() => undefined),
-        catchError((erreur: unknown) => {
+        catchError((error: unknown) => {
           this.vider();
-          return throwError(() => erreur);
+          return throwError(() => error);
         }),
-        finalize(() => (this.rafraichissementEnCours = undefined)),
+        finalize(() => (this.refreshInProgress = undefined)),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
-    return this.rafraichissementEnCours;
+    return this.refreshInProgress;
   }
 
-  deconnexion(): Observable<void> {
-    return this.client.executer<unknown>('mutation { deconnexion }', {}, { publique: true }).pipe(
+  logout(): Observable<void> {
+    return this.client.run<unknown>('mutation { logout }', {}, { publique: true }).pipe(
       catchError(() => of(null)),
       tap(() => this.vider()),
       map(() => undefined),
     );
   }
 
-  changerMonMotDePasse(ancien: string | null, nouveau: string): Observable<UtilisateurConnecte> {
+  changeMyPassword(oldPassword: string | null, newPassword: string): Observable<LoggedInUser> {
     return this.client
-      .executer<{
-        changerMonMotDePasse: ResultatConnexion;
-      }>(MUTATION_CHANGER_MOT_DE_PASSE, { ancien, nouveau })
+      .run<{
+        changeMyPassword: LoginResult;
+      }>(CHANGE_PASSWORD_MUTATION, { oldPassword, newPassword })
       .pipe(
-        tap((donnees) => this.appliquer(donnees.changerMonMotDePasse)),
-        map((donnees) => donnees.changerMonMotDePasse.utilisateur),
+        tap((data) => this.apply(data.changeMyPassword)),
+        map((data) => data.changeMyPassword.user),
       );
   }
 
   /** Prénom, nom, e-mail ; le mot de passe actuel n'est exigé que pour changer d'e-mail. */
-  modifierMonProfil(saisie: SaisieProfil): Observable<UtilisateurConnecte> {
+  updateMyProfile(entry: ProfileInput): Observable<LoggedInUser> {
     return this.client
-      .executer<{ modifierMonProfil: UtilisateurConnecte }>(MUTATION_MODIFIER_PROFIL, {
-        entree: saisie,
+      .run<{ updateMyProfile: LoggedInUser }>(UPDATE_PROFILE_MUTATION, {
+        input: entry,
       })
       .pipe(
-        map((donnees) => donnees.modifierMonProfil),
-        tap((utilisateur) => this.utilisateur.set(utilisateur)),
+        map((data) => data.updateMyProfile),
+        tap((user) => this.user.set(user)),
       );
   }
 
-  demanderReinitialisation(email: string): Observable<void> {
+  requestReset(email: string): Observable<void> {
     return this.client
-      .executer<unknown>(
-        'mutation ($email: String!) { demanderReinitialisationMotDePasse(email: $email) }',
+      .run<unknown>(
+        'mutation ($email: String!) { requestPasswordReset(email: $email) }',
         { email },
         { publique: true },
       )
       .pipe(map(() => undefined));
   }
 
-  reinitialiser(jeton: string, nouveauMotDePasse: string): Observable<void> {
+  reset(token: string, newPassword: string): Observable<void> {
     return this.client
-      .executer<unknown>(
-        'mutation ($jeton: String!, $nouveau: String!) { reinitialiserMotDePasse(jeton: $jeton, nouveauMotDePasse: $nouveau) }',
-        { jeton, nouveau: nouveauMotDePasse },
+      .run<unknown>(
+        'mutation ($token: String!, $newPassword: String!) { resetPassword(token: $token, newPassword: $newPassword) }',
+        { token, newPassword: newPassword },
         { publique: true },
       )
       .pipe(map(() => undefined));
   }
 
-  private appliquer(resultat: ResultatConnexion): void {
-    this.stockage.jeton.set(resultat.accessToken);
-    this.utilisateur.set(resultat.utilisateur);
+  private apply(result: LoginResult): void {
+    this.stockage.token.set(result.accessToken);
+    this.user.set(result.user);
   }
 
   private vider(): void {
-    this.stockage.jeton.set(null);
-    this.utilisateur.set(null);
+    this.stockage.token.set(null);
+    this.user.set(null);
   }
 }
