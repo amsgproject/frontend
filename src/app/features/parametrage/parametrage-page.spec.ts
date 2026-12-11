@@ -150,6 +150,26 @@ describe('SettingsPage', () => {
     expect(text(fixture)).not.toContain('soit');
   });
 
+  it("affiche la déconnexion d'une borne en jours", () => {
+    const fixture = create(() =>
+      of([
+        setting({
+          key: 'terminal.inactivityDays',
+          label: "Déconnexion d'une borne inactive",
+          unit: 'DAYS',
+          value: 7,
+          defaultValue: 7,
+          min: 1,
+          max: 365,
+        }),
+      ]),
+    );
+
+    expect(text(fixture)).toContain('Par défaut : 7 jours');
+    expect(text(fixture)).toContain('de 1 à 365 jours');
+    expect(text(fixture)).not.toContain('soit');
+  });
+
   it('aide à lire une grande valeur en jours', () => {
     const fixture = create(() =>
       of([

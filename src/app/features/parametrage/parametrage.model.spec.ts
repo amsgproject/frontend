@@ -15,6 +15,7 @@ describe('readableDuration', () => {
 
   it('ne convertit pas un montant en durée', () => {
     expect(readableDuration(10000, 'CURRENCY_PER_HOUR')).toBe('');
+    expect(readableDuration(7, 'DAYS')).toBe('');
   });
 
   it('ne dit rien quand la valeur est déjà lisible ou ne tombe pas juste', () => {

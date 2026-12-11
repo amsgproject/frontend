@@ -1,4 +1,4 @@
-export type SettingUnit = 'SECONDS' | 'MINUTES' | 'CURRENCY_PER_HOUR';
+export type SettingUnit = 'SECONDS' | 'MINUTES' | 'DAYS' | 'CURRENCY_PER_HOUR';
 
 export interface Setting {
   key: string;
@@ -17,6 +17,7 @@ export interface Setting {
 export const UNIT_LABELS: Record<SettingUnit, string> = {
   SECONDS: 'secondes',
   MINUTES: 'minutes',
+  DAYS: 'jours',
   CURRENCY_PER_HOUR: 'FCFA par heure',
 };
 
@@ -26,7 +27,7 @@ const SECONDS_PER_MINUTE = 60;
 
 /** Aide à la lecture d'une grande valeur : « 10080 minutes » devient « 7 jours ». Vide quand la valeur est déjà lisible. */
 export function readableDuration(value: number, unit: SettingUnit): string {
-  if (unit === 'CURRENCY_PER_HOUR') return '';
+  if (unit === 'CURRENCY_PER_HOUR' || unit === 'DAYS') return '';
   const minutes = unit === 'SECONDS' ? value / SECONDS_PER_MINUTE : value;
   if (minutes >= MINUTES_PER_DAY && minutes % MINUTES_PER_DAY === 0) {
     const days = minutes / MINUTES_PER_DAY;
