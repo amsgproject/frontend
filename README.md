@@ -174,7 +174,7 @@ src/app/
     bornes/                               administration des bornes
     parametrage/                          page Paramétrage : valeurs choisies par l'admin, valeur par défaut
     borne/                                page publique `/borne` de l'appareil (appairage et QR)
-    prof/                                 espace professeur : scan du QR de la borne, caméra
+    prof/                                 espace professeur : scan du QR de la borne, caméra, écrans à venir
     dashboard/                            tableau de bord
 ```
 
