@@ -233,6 +233,10 @@ npm run format:check        # vérification Prettier
 
 ## 10. Déploiement (Docker Hub et Coolify)
 
+### Variable d'environnement
+
+Le front n'a qu'**une variable**, `API_URL` (exemple dans `.env.example`) : l'adresse de l'API GraphQL, par exemple `https://api.exemple.com/graphql`. Elle est lue au démarrage du conteneur. Dans Coolify, il faut l'ajouter à la main dans Environment Variables de l'application. Le guide complet de déploiement de l'API et du front se trouve dans le dépôt du backend, fichier `docs/DEPLOIEMENT-COOLIFY.md`.
+
 ### Vue d'ensemble
 
 Le front est servi par nginx dans une image Docker. Le pipeline `.github/workflows/ci-cd.yml` ne s'exécute que sur le dépôt `amsgproject/frontend` (condition sur chaque job). Pour le déplacer, changer cette condition. Chaque push sur `develop` le déclenche :
