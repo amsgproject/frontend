@@ -15,6 +15,11 @@ FROM nginxinc/nginx-unprivileged:1.27-alpine AS runner
 
 LABEL org.opencontainers.image.title="time-tracker-web-app"
 
+# Coolify teste la santé avec curl : l'image alpine n'en a pas par défaut.
+USER root
+RUN apk add --no-cache curl
+USER nginx
+
 COPY --chown=nginx:nginx docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --chown=nginx:nginx docker/securite.inc /etc/nginx/conf.d/securite.inc
 COPY --chown=nginx:nginx --chmod=755 docker/40-config.sh /docker-entrypoint.d/40-config.sh
