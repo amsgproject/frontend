@@ -235,7 +235,7 @@ npm run format:check        # vérification Prettier
 
 ### Vue d'ensemble
 
-Le front est servi par nginx dans une image Docker. Le pipeline `.github/workflows/ci-cd.yml` ne s'exécute que sur le dépôt `JulesBestDev176/time-tracker-web-app` (condition sur chaque job). Pour le déplacer, changer cette condition. Chaque push sur `develop` le déclenche :
+Le front est servi par nginx dans une image Docker. Le pipeline `.github/workflows/ci-cd.yml` ne s'exécute que sur le dépôt `amsgproject/frontend` (condition sur chaque job). Pour le déplacer, changer cette condition. Chaque push sur `develop` le déclenche :
 
 1. **quality** : lint, tests, build, audit des dépendances de production (échec si une faille critique).
 2. **image** : construction de l'image, publication sur Docker Hub (`<utilisateur>/time-tracker-web-app`, étiquettes `latest` et `sha-<commit>`).

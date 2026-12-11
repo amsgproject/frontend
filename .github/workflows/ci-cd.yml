@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 
-# Chaque job est limité au dépôt JulesBestDev176/time-tracker-web-app : les copies sur d'autres comptes ne lancent rien.
+# Chaque job est limité au dépôt amsgproject/frontend : les copies sur d'autres comptes ne lancent rien.
 # Sur develop on ne coupe jamais un déploiement en cours.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   quality:
     name: Lint, tests et build
-    if: github.repository == 'JulesBestDev176/time-tracker-web-app'
+    if: github.repository == 'amsgproject/frontend'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
 
   image:
     name: Image Docker
-    if: github.repository == 'JulesBestDev176/time-tracker-web-app'
+    if: github.repository == 'amsgproject/frontend'
     runs-on: ubuntu-latest
     needs: quality
     # Sur une PR l'image est seulement construite (le Dockerfile est vérifié), pas publiée.
@@ -80,7 +80,7 @@ jobs:
 
   deploy:
     name: Déploiement sur Coolify
-    if: github.repository == 'JulesBestDev176/time-tracker-web-app' && github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    if: github.repository == 'amsgproject/frontend' && github.event_name == 'push' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     needs: image
     environment: production
