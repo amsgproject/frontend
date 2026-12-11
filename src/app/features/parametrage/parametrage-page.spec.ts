@@ -100,18 +100,18 @@ describe('SettingsPage', () => {
     expect(update).toHaveBeenCalledWith('terminal.qrRotationSeconds', 60);
     expect(text(fixture)).toContain('Enregistré');
     expect((root(fixture).querySelector('input') as HTMLInputElement).value).toBe('60');
-    expect(button(fixture, 'Valeur par défaut')).toBeDefined();
+    expect(button(fixture, 'Rétablir la valeur par défaut')).toBeDefined();
   });
 
-  it('propose « Valeur par défaut » seulement pour un paramètre modifié, et le remet', () => {
+  it('propose « Rétablir la valeur par défaut » seulement pour un paramètre modifié, et le remet', () => {
     const reset = vi.fn().mockReturnValue(of(setting()));
     const fixture = create(() => of([setting({ value: 60, customized: true })]), { reset });
 
-    button(fixture, 'Valeur par défaut').click();
+    button(fixture, 'Rétablir la valeur par défaut').click();
     fixture.detectChanges();
 
     expect(reset).toHaveBeenCalledWith('terminal.qrRotationSeconds');
-    expect(button(fixture, 'Valeur par défaut')).toBeUndefined();
+    expect(button(fixture, 'Rétablir la valeur par défaut')).toBeUndefined();
     expect((root(fixture).querySelector('input') as HTMLInputElement).value).toBe('30');
   });
 
