@@ -35,6 +35,7 @@ Application web (ordinateur et téléphone) du **système de gestion des pointag
 | `@angular/common`, `core`, `compiler`, `forms`, `platform-browser`, `router` | ^22.3        | cœur d'Angular, formulaires réactifs, routage |
 | `@casl/ability`                                                              | 7.1.4 (figé) | mêmes règles de permissions que l'API         |
 | `rxjs`                                                                       | ~7.8         | flux de données (requêtes HTTP)               |
+| `qrcode`                                                                     | ^1.5         | dessine le QR tournant de la page `/borne`    |
 | `tslib`                                                                      | ^2.3         | requis par TypeScript                         |
 
 ### Dépendances de développement
@@ -99,10 +100,22 @@ Le front et l'API doivent être servis depuis le même site (même domaine enreg
 | Tableau de bord                                                            | `/dashboard`                  | connecté                                                             |
 | Professeurs (liste, fiche, création, modification)                         | `/professeurs`                | admin ; gestionnaire (crée et modifie, sans supprimer ni désactiver) |
 | Gestionnaires (liste et fiche)                                             | `/gestionnaires`              | admin                                                                |
-| Bornes                                                                     | `/bornes`                     | admin                                                                |
+| Bornes (administration)                                                    | `/bornes`                     | admin                                                                |
+| Page de l'appareil de pointage (code d'appairage, puis QR tournant)        | `/borne`                      | publique : la borne s'identifie par son propre cookie                |
 | Cours, classes, affectations, séances, pointages, facturation, paramétrage | `/cours`, `/classes`, ...     | selon les droits ; pages en préparation                              |
 
 Première connexion d'un compte créé par un administrateur : le mot de passe reçu est temporaire, l'application impose d'en choisir un nouveau (12 caractères minimum, sans le nom ni l'e-mail). L'ancien mot de passe n'est pas redemandé à ce moment-là.
+
+### La page `/borne`
+
+Ouverte sur l'appareil de pointage, elle n'a ni menu ni compte utilisateur :
+
+1. Sans session, elle demande le code d'appairage (8 caractères, sensible à la casse) donné par l'administrateur dans la page Bornes.
+2. L'API répond en posant un cookie HttpOnly : le code JavaScript ne voit jamais le jeton de la borne.
+3. La page affiche ensuite uniquement le QR, avec le nom et l'emplacement de la borne. Elle le redemande à l'API à chaque rotation, d'après le temps restant calculé par le serveur (l'horloge de l'appareil ne compte pas).
+4. Si l'API répond `SESSION_BORNE_INVALIDE` (session expirée, borne révoquée, code régénéré), la page revient à la saisie du code avec un message. Une coupure réseau brève garde le QR affiché jusqu'à son expiration, puis le masque et réessaie toutes les 5 secondes.
+
+Les durées (rotation, session, inactivité) se règlent dans l'API, jamais ici.
 
 ## 5. Authentification côté front
 
@@ -145,7 +158,8 @@ src/app/
   features/                               une fonctionnalité par dossier
     auth/                                 connexion, mot de passe oublié, réinitialisation, changement
     utilisateurs/                         professeurs et gestionnaires
-    bornes/                               appareils de pointage
+    bornes/                               administration des bornes
+    borne/                                page publique `/borne` de l'appareil (appairage et QR)
     dashboard/                            tableau de bord
 ```
 
@@ -298,6 +312,7 @@ Dans Coolify, changer l'étiquette de l'application pour `sha-<commit précéden
 | Professeurs et gestionnaires (liste, fiche, création, modification) | fait      |
 | Mon profil                                                          | fait      |
 | Bornes (liste paginée, création, code d'appairage, révocation)      | fait      |
+| Page `/borne` (saisie du code, QR tournant, retour à la saisie)     | fait      |
 | Tableau de bord                                                     | page vide |
 | Cours, classes, affectations, séances                               | à faire   |
 | Pointage                                                            | à faire   |

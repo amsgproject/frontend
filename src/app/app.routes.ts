@@ -15,6 +15,12 @@ const placeholder = (path: string, title: string) => ({
 
 export const routes: Routes = [
   {
+    // Page de l'appareil de pointage : publique, la borne s'identifie par son propre cookie.
+    path: 'borne',
+    loadComponent: () => import('./features/borne/borne-page').then((m) => m.BornePage),
+    title: `Borne de pointage — ${APP_NAME}`,
+  },
+  {
     path: 'connexion',
     canActivate: [gardeInvite],
     loadComponent: () => import('./features/auth/connexion-page').then((m) => m.ConnexionPage),

@@ -22,7 +22,12 @@ export const appConfig: ApplicationConfig = {
         return () => auth.rafraichir();
       },
     },
-    // La session est restaurée (cookie de rafraîchissement) avant le premier affichage.
-    provideAppInitializer(() => inject(ServiceAuthentification).restaurer()),
+    // La session est restaurée (cookie de rafraîchissement) avant le premier affichage,
+    // sauf sur la page de la borne : un appareil de pointage n'est pas un utilisateur.
+    provideAppInitializer(() =>
+      globalThis.location?.pathname.startsWith('/borne')
+        ? undefined
+        : inject(ServiceAuthentification).restaurer(),
+    ),
   ],
 };
