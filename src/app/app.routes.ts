@@ -75,6 +75,29 @@ export const routes: Routes = [
         title: `Scanner la borne — ${APP_NAME}`,
       },
       {
+        path: 'pointages',
+        loadComponent: () =>
+          import('./features/prof/coming-soon-page').then((m) => m.ComingSoonPage),
+        data: {
+          title: 'Mes pointages',
+          icon: 'clock',
+          description:
+            'La liste de vos séances pointées apparaîtra ici dès que le pointage sera activé.',
+        },
+        title: `Mes pointages — ${APP_NAME}`,
+      },
+      {
+        path: 'facturation',
+        loadComponent: () =>
+          import('./features/prof/coming-soon-page').then((m) => m.ComingSoonPage),
+        data: {
+          title: 'Ma facturation',
+          icon: 'receipt',
+          description: 'Vos montants à facturer apparaîtront ici dès que le pointage sera activé.',
+        },
+        title: `Ma facturation — ${APP_NAME}`,
+      },
+      {
         path: 'profil',
         loadComponent: () => import('./features/profil/profil-page').then((m) => m.ProfilePage),
         title: `Profil — ${APP_NAME}`,

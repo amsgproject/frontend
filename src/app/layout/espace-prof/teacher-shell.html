@@ -32,20 +32,36 @@
 
   <nav
     aria-label="Navigation"
-    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-2 border-t border-[#ECEEF2] bg-white pb-[env(safe-area-inset-bottom)]"
+    class="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-[#ECEEF2] bg-white pb-[env(safe-area-inset-bottom)]"
   >
     <a
       routerLink="/prof/scanner"
       routerLinkActive="text-[#F2551C]"
-      class="flex h-16 flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold text-[#6B7280]"
+      class="flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#6B7280]"
     >
       <app-ui-icon name="qr-code" [size]="22" />
       Scanner
     </a>
     <a
+      routerLink="/prof/pointages"
+      routerLinkActive="text-[#F2551C]"
+      class="flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#6B7280]"
+    >
+      <app-ui-icon name="clock" [size]="22" />
+      Pointages
+    </a>
+    <a
+      routerLink="/prof/facturation"
+      routerLinkActive="text-[#F2551C]"
+      class="flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#6B7280]"
+    >
+      <app-ui-icon name="receipt" [size]="22" />
+      Facturation
+    </a>
+    <a
       routerLink="/prof/profil"
       routerLinkActive="text-[#F2551C]"
-      class="flex h-16 flex-col items-center justify-center gap-0.5 text-[11.5px] font-semibold text-[#6B7280]"
+      class="flex h-16 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-[#6B7280]"
     >
       <app-ui-icon name="clients" [size]="22" />
       Profil

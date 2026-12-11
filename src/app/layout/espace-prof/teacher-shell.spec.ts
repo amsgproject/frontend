@@ -31,14 +31,19 @@ describe('TeacherShell', () => {
     return fixture.nativeElement as HTMLElement;
   };
 
-  it('affiche le professeur, ses initiales et les deux onglets', () => {
+  it('affiche le professeur, ses initiales et les quatre onglets', () => {
     const root = show();
 
     expect(root.textContent).toContain('Awa Diop');
     expect(root.textContent).toContain('Espace professeur');
     expect(root.textContent).toContain('AD');
     const links = Array.from(root.querySelectorAll('nav a')).map((a) => a.getAttribute('href'));
-    expect(links).toEqual(['/prof/scanner', '/prof/profil']);
+    expect(links).toEqual([
+      '/prof/scanner',
+      '/prof/pointages',
+      '/prof/facturation',
+      '/prof/profil',
+    ]);
   });
 
   it('se déconnecte depuis le bouton de l’en-tête', () => {
