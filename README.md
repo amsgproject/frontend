@@ -13,7 +13,7 @@ Application web (ordinateur et téléphone) du **système de gestion des pointag
 7. Structure du code
 8. Règles à respecter
 9. Tests et qualité
-10. Construire pour la production
+10. Déploiement (Docker Hub et Coolify)
 11. État d'avancement
 
 ## 1. Technologies et dépendances
@@ -81,11 +81,7 @@ L'application est servie sur `http://localhost:4200` et se recharge à chaque mo
 
 ## 3. Configuration
 
-L'adresse de l'API est le jeton `URL_API` de `src/app/core/api/client-graphql.ts`, par défaut `http://localhost:3000/graphql`. Pour un autre environnement, fournir une autre valeur dans `src/app/app.config.ts` :
-
-```ts
-{ provide: URL_API, useValue: 'https://api.mon-ecole.sn/graphql' }
-```
+L'adresse de l'API se lit dans `public/config.js` (`window.__CONFIG__.apiUrl`), par défaut `http://localhost:3000/graphql`. Pour une autre API en local, modifier ce fichier. En production, le conteneur le réécrit à partir de la variable `API_URL` (section 10) : jamais d'adresse écrite dans le code.
 
 Le fuseau horaire de l'école est dans `src/app/core/config/ecole.ts`.
 
@@ -235,25 +231,71 @@ npm run format:check        # vérification Prettier
 - Les tests d'une page vérifient les états (chargement, vide, erreur), les actions et les messages affichés.
 - Une fonctionnalité n'est terminée que si `npm test`, `npm run lint` et `npm run build` passent.
 
-## 10. Construire pour la production
+## 10. Déploiement (Docker Hub et Coolify)
+
+### Vue d'ensemble
+
+Le front est servi par nginx dans une image Docker. Le pipeline `.github/workflows/ci-cd.yml` ne s'exécute que sur le dépôt `JulesBestDev176/time-tracker-web-app` (condition sur chaque job). Pour le déplacer, changer cette condition. Chaque push sur `develop` le déclenche :
+
+1. **quality** : lint, tests, build, audit des dépendances de production (échec si une faille critique).
+2. **image** : construction de l'image, publication sur Docker Hub (`<utilisateur>/time-tracker-web-app`, étiquettes `latest` et `sha-<commit>`).
+3. **deploy** : appel de l'API de Coolify, attente de la fin du déploiement, puis vérification de l'adresse publique si la variable `URL_SANTE` est définie.
+
+Sur une Pull Request, seules les étapes 1 et 2 tournent et l'image n'est pas publiée. Si une étape échoue, rien n'est déployé.
+
+### Adresse de l'API sans reconstruire
+
+L'adresse de l'API n'est pas écrite dans le code compilé. Le fichier `public/config.js` définit `window.__CONFIG__.apiUrl` et `lireUrlApi()` (`src/app/core/config/config-execution.ts`) le lit. Au démarrage du conteneur, `docker/40-config.sh` réécrit ce fichier à partir de la variable d'environnement `API_URL` (refusée si elle ne commence pas par `http://` ou `https://`, ou si elle contient un guillemet ou un chevron). Une même image sert donc tous les environnements. `config.js` et `index.html` ne sont jamais mis en cache ; les fichiers à empreinte le sont un an.
+
+### Préparer le déploiement
+
+1. **Docker Hub** : créer un dépôt `time-tracker-web-app` et un jeton d'accès avec les droits **Read & Write**.
+2. **GitHub** (Settings, Secrets and variables, Actions) : secrets `DOCKERHUB_USERNAME` (nom d'utilisateur, sans e-mail), `DOCKERHUB_TOKEN`, `COOLIFY_WEBHOOK`, `COOLIFY_TOKEN` ; environnement `production`. Facultatif : variable `URL_SANTE` (par exemple `https://app.<votre-domaine>/health`).
+3. **Coolify** : New resource, **Docker Image**, image `<utilisateur-dockerhub>/time-tracker-web-app`, étiquette `latest`.
+   - Ports Exposes : `8080` (nginx sans droits administrateur).
+   - Domaine : `https://app.<votre-domaine>`.
+   - Healthcheck : GET, chemin `/health`, port `8080`.
+   - Variable d'environnement : `API_URL=https://api.<votre-domaine>/graphql`.
+   - Webhooks : copier l'URL « Deploy Webhook » dans le secret `COOLIFY_WEBHOOK`, créer un jeton API avec le droit `deploy` pour `COOLIFY_TOKEN`.
+4. **API** : mettre `APP_URL` et `ORIGINES_AUTORISEES` sur l'adresse du front, sinon l'API refuse les requêtes du navigateur.
+
+Le front et l'API doivent être deux sous-domaines du même domaine (`app.` et `api.`), en HTTPS : le cookie de session est en `SameSite=Strict`.
+
+### Tester l'image en local
 
 ```bash
-npm run build
+docker build -t time-tracker-web-app .
+docker run --rm -p 8080:8080 -e API_URL=http://localhost:3000/graphql time-tracker-web-app
 ```
 
-Les fichiers sont produits dans `dist/time-tracker-web-app`. Les servir avec n'importe quel serveur de fichiers statiques, avec une règle de repli vers `index.html` pour que les routes (`/connexion`, `/professeurs`...) fonctionnent au rechargement. Penser à fournir l'adresse de l'API de production (section 3) et à servir le tout en HTTPS.
+Puis ouvrir `http://localhost:8080`.
+
+### Revenir en arrière
+
+Dans Coolify, changer l'étiquette de l'application pour `sha-<commit précédent>` et redéployer.
+
+### En cas de problème
+
+| Symptôme                                | Cause probable                                                                              |
+| --------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Page blanche ou « bad gateway »         | Ports Exposes à `80` au lieu de `8080` dans Coolify                                         |
+| La connexion échoue, erreur réseau      | `API_URL` absente ou fausse (ouvrir `/config.js` pour la voir), ou API injoignable          |
+| Erreur CORS dans la console             | `ORIGINES_AUTORISEES` de l'API ne contient pas l'adresse exacte du front                    |
+| Connexion réussie mais la session saute | front et API sur des sites différents, ou HTTPS absent                                      |
+| Le job `image` échoue à la connexion    | secrets `DOCKERHUB_USERNAME` ou `DOCKERHUB_TOKEN` faux (jeton d'accès, pas le mot de passe) |
+| Coolify : `pull access denied`          | nom d'image faux dans Coolify, ou dépôt Docker Hub privé sans identifiants sur le serveur   |
 
 ## 11. État d'avancement
 
-| Fonctionnalité                                                                                 | État      |
-| ---------------------------------------------------------------------------------------------- | --------- |
-| Connexion, session, mot de passe oublié, changement de mot de passe                            | faite     |
-| Menu et routes selon les rôles                                                                 | fait      |
+| Fonctionnalité                                                      | État      |
+| ------------------------------------------------------------------- | --------- |
+| Connexion, session, mot de passe oublié, changement de mot de passe | faite     |
+| Menu et routes selon les rôles                                      | fait      |
 | Professeurs et gestionnaires (liste, fiche, création, modification) | fait      |
-| Mon profil                                                                                     | fait      |
-| Bornes (liste paginée, création, code d'appairage, révocation)                                 | fait      |
-| Tableau de bord                                                                                | page vide |
-| Cours, classes, affectations, séances                                                          | à faire   |
-| Pointage                                                                                       | à faire   |
-| Facturation mensuelle                                                                          | à faire   |
-| Paramétrage                                                                                    | à faire   |
+| Mon profil                                                          | fait      |
+| Bornes (liste paginée, création, code d'appairage, révocation)      | fait      |
+| Tableau de bord                                                     | page vide |
+| Cours, classes, affectations, séances                               | à faire   |
+| Pointage                                                            | à faire   |
+| Facturation mensuelle                                               | à faire   |
+| Paramétrage                                                         | à faire   |

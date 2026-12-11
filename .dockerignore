@@ -1,0 +1,14 @@
+node_modules
+dist
+.angular
+.git
+.github
+.env
+.env.*
+.vscode
+.idea
+docs-perso
+*.log
+Dockerfile
+.dockerignore
+README.md

@@ -1,11 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, InjectionToken, Injector, inject } from '@angular/core';
 import { Observable, catchError, map, switchMap, throwError } from 'rxjs';
+import { lireUrlApi } from '../config/config-execution';
 import { RAFRAICHISSEUR_SESSION, StockageJeton } from '../auth/jeton-acces';
 
 export const URL_API = new InjectionToken<string>('URL_API', {
   providedIn: 'root',
-  factory: () => 'http://localhost:3000/graphql',
+  factory: lireUrlApi,
 });
 
 export interface DetailsErreur {
