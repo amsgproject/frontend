@@ -41,4 +41,32 @@
   .bouton-icone {
     @apply flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#6B7280] transition-colors hover:bg-[#F3F4F6] hover:text-[#111827] disabled:cursor-not-allowed disabled:opacity-50;
   }
+
+  .carte {
+    @apply flex flex-col gap-3 rounded-2xl border border-[#ECEEF2] bg-white p-4 shadow-[0_1px_2px_rgba(16,24,40,0.02)];
+  }
+
+  .carte-titre {
+    @apply flex items-center justify-between gap-2;
+  }
+
+  .carte-titre h2 {
+    @apply text-[13px] font-semibold text-[#6B7280];
+  }
+
+  .carte-lien {
+    @apply text-[12px] font-semibold text-[#F2551C] hover:underline;
+  }
+
+  .carte-valeur {
+    @apply text-[28px] leading-none font-bold tracking-[-0.02em] text-[#111827] tabular-nums;
+  }
+
+  .carte-detail {
+    @apply text-[12px] text-[#6B7280];
+  }
+
+  .carte-erreur {
+    @apply rounded-lg bg-rose-50 px-3 py-2 text-[12px] text-rose-700;
+  }
 }

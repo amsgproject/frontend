@@ -50,6 +50,17 @@
                         }
                         · de {{ setting.min }} à {{ setting.max }} {{ unit(setting) }}
                       </p>
+                      @if (setting.customized) {
+                        <button
+                          type="button"
+                          class="mt-1.5 inline-flex cursor-pointer items-center gap-1 text-[12px] font-semibold text-[#F2551C] hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                          [disabled]="inProgress() !== null"
+                          (click)="reset(setting)"
+                        >
+                          <app-ui-icon name="refresh" [size]="13" />
+                          Rétablir la valeur par défaut
+                        </button>
+                      }
                     </div>
 
                     <div class="flex flex-col items-stretch gap-1.5 sm:w-[260px]">
@@ -77,30 +88,25 @@
                           Entier entre {{ setting.min }} et {{ setting.max }}.
                         </p>
                       }
-                      <div class="flex items-center justify-end gap-1.5">
-                        @if (savedKey() === setting.key) {
-                          <span class="text-[11.5px] font-medium text-emerald-700" role="status"
-                            >Enregistré</span
+                      <div class="flex items-center justify-end">
+                        @if (savedKey() === setting.key && !modified(setting)) {
+                          <span
+                            role="status"
+                            class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-50 px-3 text-[13px] font-semibold text-emerald-700"
                           >
-                        }
-                        @if (setting.customized) {
+                            <app-ui-icon name="check-circle" [size]="15" />
+                            Enregistré
+                          </span>
+                        } @else {
                           <button
                             type="button"
-                            class="bouton-secondaire !h-8 !px-3"
-                            [disabled]="inProgress() !== null"
-                            (click)="reset(setting)"
+                            class="bouton-principal !h-8 !px-3"
+                            [disabled]="!modified(setting) || inProgress() !== null"
+                            (click)="save(setting)"
                           >
-                            Valeur par défaut
+                            Enregistrer
                           </button>
                         }
-                        <button
-                          type="button"
-                          class="bouton-principal !h-8 !px-3"
-                          [disabled]="!modified(setting) || inProgress() !== null"
-                          (click)="save(setting)"
-                        >
-                          Enregistrer
-                        </button>
                       </div>
                       @if (rowError(); as failure) {
                         @if (failure.key === setting.key) {

@@ -11,6 +11,7 @@ export type PermissionSubject =
   | 'Professeur'
   | 'Cours'
   | 'Classe'
+  | 'Programme'
   | 'Affectation'
   | 'Seance'
   | 'Pointage'
