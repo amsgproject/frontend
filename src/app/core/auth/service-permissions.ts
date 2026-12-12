@@ -3,21 +3,21 @@ import { MongoAbility, RawRuleOf, createMongoAbility } from '@casl/ability';
 import { AuthenticationService } from './service-authentification';
 
 export type ActionPermission =
-  'manage' | 'read' | 'create' | 'update' | 'delete' | 'activer' | 'valider';
+  'manage' | 'read' | 'create' | 'update' | 'delete' | 'activate' | 'validate';
 
 export type PermissionSubject =
   | 'all'
   | 'User'
   | 'Teacher'
-  | 'Cours'
-  | 'Classe'
-  | 'Programme'
-  | 'Affectation'
-  | 'Seance'
-  | 'Pointage'
-  | 'Facture'
+  | 'Course'
+  | 'SchoolClass'
+  | 'Program'
+  | 'Assignment'
+  | 'TeachingSession'
+  | 'Clocking'
+  | 'Invoice'
   | 'Terminal'
-  | 'Parametre';
+  | 'Setting';
 
 type Rights = MongoAbility<[ActionPermission, PermissionSubject]>;
 

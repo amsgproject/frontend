@@ -56,9 +56,9 @@ export class Dashboard implements OnInit {
   protected readonly canSeeTeachers = this.permissions.can('read', 'Teacher');
   protected readonly canSeeManagers = this.permissions.can('read', 'User');
   protected readonly canSeeTerminals = this.permissions.can('read', 'Terminal');
-  protected readonly canSeePrograms = this.permissions.can('read', 'Programme');
-  protected readonly canSeeClasses = this.permissions.can('read', 'Classe');
-  protected readonly canSeeCourses = this.permissions.can('read', 'Cours');
+  protected readonly canSeePrograms = this.permissions.can('read', 'Program');
+  protected readonly canSeeClasses = this.permissions.can('read', 'SchoolClass');
+  protected readonly canSeeCourses = this.permissions.can('read', 'Course');
 
   protected readonly teachers = signal<Loadable<TeacherStats>>(LOADING);
   protected readonly managers = signal<Loadable<number>>(LOADING);

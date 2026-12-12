@@ -203,7 +203,7 @@ export class UserActions {
     this.user().role === 'TEACHER' ? 'Teacher' : 'User',
   );
   protected readonly canUpdate = computed(() => this.permissions.can('update', this.subject()));
-  protected readonly canManage = computed(() => this.permissions.can('activer', this.subject()));
+  protected readonly canManage = computed(() => this.permissions.can('activate', this.subject()));
   protected readonly canDelete = computed(() => this.permissions.can('delete', this.subject()));
 
   /** Émis après toute modification réussie : le parent recharge ses données. */

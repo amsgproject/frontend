@@ -22,7 +22,7 @@ const account = (override: Partial<LoggedInUser> = {}) =>
   ({
     id: 'u1',
     mustChangePassword: false,
-    permissions: JSON.stringify([{ action: 'read', subject: 'Cours' }]),
+    permissions: JSON.stringify([{ action: 'read', subject: 'Course' }]),
     ...override,
   }) as LoggedInUser;
 
@@ -86,7 +86,7 @@ describe('gardes', () => {
   it('gardePermission laisse passer ou renvoie au tableau de bord selon les droits', () => {
     configurer(account());
 
-    expect(run(permissionGuard('read', 'Cours'))).toBe(true);
+    expect(run(permissionGuard('read', 'Course'))).toBe(true);
     expect(url(run(permissionGuard('read', 'Terminal')))).toBe('/dashboard');
   });
   describe('teacherAreaGuard', () => {

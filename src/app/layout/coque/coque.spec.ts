@@ -55,7 +55,7 @@ describe('Coque', () => {
 
   it('montre les professeurs en lecture seule à un gestionnaire', () => {
     const text = afficher(
-      user([{ action: 'read', subject: ['Teacher', 'Cours'] }], {
+      user([{ action: 'read', subject: ['Teacher', 'Course'] }], {
         role: 'MANAGER',
       }),
     );
@@ -67,7 +67,7 @@ describe('Coque', () => {
 
   it("masque les entrées qu'un professeur n'a pas le droit de voir", () => {
     const text = afficher(
-      user([{ action: 'read', subject: ['Seance', 'Pointage', 'Facture'] }], {
+      user([{ action: 'read', subject: ['TeachingSession', 'Clocking', 'Invoice'] }], {
         role: 'TEACHER',
       }),
     );

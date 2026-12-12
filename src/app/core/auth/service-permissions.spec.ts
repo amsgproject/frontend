@@ -15,11 +15,11 @@ describe('ServicePermissions', () => {
 
   it('lit les règles envoyées par l’API', () => {
     const { service } = configurer(
-      JSON.stringify([{ action: 'read', subject: ['Cours', 'Classe'] }]),
+      JSON.stringify([{ action: 'read', subject: ['Course', 'SchoolClass'] }]),
     );
 
-    expect(service.can('read', 'Cours')).toBe(true);
-    expect(service.can('create', 'Cours')).toBe(false);
+    expect(service.can('read', 'Course')).toBe(true);
+    expect(service.can('create', 'Course')).toBe(false);
     expect(service.can('read', 'Terminal')).toBe(false);
   });
 
@@ -34,17 +34,17 @@ describe('ServicePermissions', () => {
     (value) => {
       const { service } = configurer(value);
 
-      expect(service.can('read', 'Cours')).toBe(false);
+      expect(service.can('read', 'Course')).toBe(false);
     },
   );
 
   it('suit la connexion et la déconnexion', () => {
     const { service, user } = configurer(null);
-    expect(service.can('read', 'Cours')).toBe(false);
+    expect(service.can('read', 'Course')).toBe(false);
 
-    user.set({ permissions: JSON.stringify([{ action: 'read', subject: 'Cours' }]) });
+    user.set({ permissions: JSON.stringify([{ action: 'read', subject: 'Course' }]) });
 
-    expect(service.can('read', 'Cours')).toBe(true);
+    expect(service.can('read', 'Course')).toBe(true);
   });
 });
 

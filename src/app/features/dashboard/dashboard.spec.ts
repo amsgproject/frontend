@@ -70,9 +70,7 @@ describe('Dashboard', () => {
       }),
     );
 
-    const content = text(
-      show(['Teacher', 'User', 'Terminal', 'Programme', 'Classe', 'Cours']),
-    );
+    const content = text(show(['Teacher', 'User', 'Terminal', 'Program', 'SchoolClass', 'Course']));
 
     expect(content).toContain('12');
     expect(content).toContain('9 actifs');

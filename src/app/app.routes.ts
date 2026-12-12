@@ -117,16 +117,22 @@ export const routes: Routes = [
       },
 
       { path: 'dashboard', component: Dashboard, title: `Tableau de bord — ${APP_NAME}` },
-      { ...placeholder('cours', 'Cours'), canActivate: [permissionGuard('read', 'Cours')] },
-      { ...placeholder('classes', 'Classes'), canActivate: [permissionGuard('read', 'Classe')] },
+      { ...placeholder('cours', 'Course'), canActivate: [permissionGuard('read', 'Course')] },
+      {
+        ...placeholder('classes', 'Classes'),
+        canActivate: [permissionGuard('read', 'SchoolClass')],
+      },
       {
         ...placeholder('affectations', 'Affectations'),
-        canActivate: [permissionGuard('read', 'Affectation')],
+        canActivate: [permissionGuard('read', 'Assignment')],
       },
-      { ...placeholder('seances', 'Séances'), canActivate: [permissionGuard('read', 'Seance')] },
+      {
+        ...placeholder('seances', 'Séances'),
+        canActivate: [permissionGuard('read', 'TeachingSession')],
+      },
       {
         ...placeholder('pointages', 'Pointages'),
-        canActivate: [permissionGuard('read', 'Pointage')],
+        canActivate: [permissionGuard('read', 'Clocking')],
       },
       {
         path: 'bornes',
@@ -168,11 +174,11 @@ export const routes: Routes = [
       },
       {
         ...placeholder('facturation', 'Facturation'),
-        canActivate: [permissionGuard('read', 'Facture')],
+        canActivate: [permissionGuard('read', 'Invoice')],
       },
       {
         path: 'parametrage',
-        canActivate: [permissionGuard('read', 'Parametre')],
+        canActivate: [permissionGuard('read', 'Setting')],
         loadComponent: () =>
           import('./features/parametrage/parametrage-page').then((m) => m.SettingsPage),
         title: `Paramétrage — ${APP_NAME}`,
