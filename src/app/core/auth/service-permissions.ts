@@ -7,8 +7,8 @@ export type ActionPermission =
 
 export type PermissionSubject =
   | 'all'
-  | 'Utilisateur'
-  | 'Professeur'
+  | 'User'
+  | 'Teacher'
   | 'Cours'
   | 'Classe'
   | 'Programme'
@@ -16,7 +16,7 @@ export type PermissionSubject =
   | 'Seance'
   | 'Pointage'
   | 'Facture'
-  | 'Borne'
+  | 'Terminal'
   | 'Parametre';
 
 type Rights = MongoAbility<[ActionPermission, PermissionSubject]>;

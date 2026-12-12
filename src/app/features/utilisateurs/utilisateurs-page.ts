@@ -92,7 +92,7 @@ export class UsersPage implements OnInit {
   protected readonly role = inject(ActivatedRoute).snapshot.data['role'] as Role;
   protected readonly textes = PROFILS[this.role] as ProfileTexts;
   protected readonly creationSubject: PermissionSubject =
-    this.role === 'TEACHER' ? 'Professeur' : 'Utilisateur';
+    this.role === 'TEACHER' ? 'Teacher' : 'User';
 
   protected readonly fuseau = FUSEAU_ECOLE;
 

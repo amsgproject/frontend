@@ -1,7 +1,7 @@
 import { Directive, TemplateRef, ViewContainerRef, effect, inject, input } from '@angular/core';
 import { ActionPermission, ServicePermissions, PermissionSubject } from './service-permissions';
 
-/** `<button *appCan="['create', 'Utilisateur']">` : affiche l'élément seulement si le droit existe. */
+/** `<button *appCan="['create', 'User']">` : affiche l'élément seulement si le droit existe. */
 @Directive({ selector: '[appCan]', standalone: true })
 export class CanDirective {
   private readonly permissions = inject(ServicePermissions);

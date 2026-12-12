@@ -200,7 +200,7 @@ export class UserActions {
 
   private readonly permissions = inject(ServicePermissions);
   private readonly subject = computed<PermissionSubject>(() =>
-    this.user().role === 'TEACHER' ? 'Professeur' : 'Utilisateur',
+    this.user().role === 'TEACHER' ? 'Teacher' : 'User',
   );
   protected readonly canUpdate = computed(() => this.permissions.can('update', this.subject()));
   protected readonly canManage = computed(() => this.permissions.can('activer', this.subject()));

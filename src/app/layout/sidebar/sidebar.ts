@@ -69,7 +69,7 @@ const SECTIONS: SectionMenu[] = [
         label: 'Professeurs',
         route: '/professeurs',
         icon: 'clients',
-        droit: ['read', 'Professeur'],
+        droit: ['read', 'Teacher'],
       },
       { label: 'Cours', route: '/cours', icon: 'book', droit: ['read', 'Cours'] },
       { label: 'Classes', route: '/classes', icon: 'teams', droit: ['read', 'Classe'] },
@@ -91,7 +91,7 @@ const SECTIONS: SectionMenu[] = [
         icon: 'check-circle',
         droit: ['read', 'Pointage'],
       },
-      { label: 'Bornes', route: '/bornes', icon: 'qr-code', droit: ['read', 'Borne'] },
+      { label: 'Bornes', route: '/bornes', icon: 'qr-code', droit: ['read', 'Terminal'] },
     ],
   },
   {
@@ -101,7 +101,7 @@ const SECTIONS: SectionMenu[] = [
         label: 'Gestionnaires',
         route: '/gestionnaires',
         icon: 'shield',
-        droit: ['read', 'Utilisateur'],
+        droit: ['read', 'User'],
       },
       { label: 'Facturation', route: '/facturation', icon: 'receipt', droit: ['read', 'Facture'] },
       {

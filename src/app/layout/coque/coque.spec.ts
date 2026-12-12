@@ -55,7 +55,7 @@ describe('Coque', () => {
 
   it('montre les professeurs en lecture seule à un gestionnaire', () => {
     const text = afficher(
-      user([{ action: 'read', subject: ['Professeur', 'Cours'] }], {
+      user([{ action: 'read', subject: ['Teacher', 'Cours'] }], {
         role: 'MANAGER',
       }),
     );

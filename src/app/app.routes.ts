@@ -130,13 +130,13 @@ export const routes: Routes = [
       },
       {
         path: 'bornes',
-        canActivate: [permissionGuard('read', 'Borne')],
+        canActivate: [permissionGuard('read', 'Terminal')],
         loadComponent: () => import('./features/bornes/bornes-page').then((m) => m.TerminalsPage),
         title: `Bornes — ${APP_NAME}`,
       },
       {
         path: 'professeurs',
-        canActivate: [permissionGuard('read', 'Professeur')],
+        canActivate: [permissionGuard('read', 'Teacher')],
         data: { role: 'TEACHER' },
         loadComponent: () =>
           import('./features/utilisateurs/utilisateurs-page').then((m) => m.UsersPage),
@@ -144,7 +144,7 @@ export const routes: Routes = [
       },
       {
         path: 'gestionnaires',
-        canActivate: [permissionGuard('read', 'Utilisateur')],
+        canActivate: [permissionGuard('read', 'User')],
         data: { role: 'MANAGER' },
         loadComponent: () =>
           import('./features/utilisateurs/utilisateurs-page').then((m) => m.UsersPage),
@@ -152,7 +152,7 @@ export const routes: Routes = [
       },
       {
         path: 'professeurs/:id',
-        canActivate: [permissionGuard('read', 'Professeur')],
+        canActivate: [permissionGuard('read', 'Teacher')],
         data: { role: 'TEACHER' },
         loadComponent: () =>
           import('./features/utilisateurs/detail-utilisateur-page').then((m) => m.UserDetailPage),
@@ -160,7 +160,7 @@ export const routes: Routes = [
       },
       {
         path: 'gestionnaires/:id',
-        canActivate: [permissionGuard('read', 'Utilisateur')],
+        canActivate: [permissionGuard('read', 'User')],
         data: { role: 'MANAGER' },
         loadComponent: () =>
           import('./features/utilisateurs/detail-utilisateur-page').then((m) => m.UserDetailPage),

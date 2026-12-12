@@ -71,7 +71,7 @@ describe('Dashboard', () => {
     );
 
     const content = text(
-      show(['Professeur', 'Utilisateur', 'Borne', 'Programme', 'Classe', 'Cours']),
+      show(['Teacher', 'User', 'Terminal', 'Programme', 'Classe', 'Cours']),
     );
 
     expect(content).toContain('12');
@@ -85,7 +85,7 @@ describe('Dashboard', () => {
   it("n'interroge que ce que le rôle a le droit de voir", () => {
     service.teachers.mockReturnValue(of({ total: 1, active: 1, inactive: 0 }));
 
-    const content = text(show(['Professeur']));
+    const content = text(show(['Teacher']));
 
     expect(service.teachers).toHaveBeenCalled();
     expect(service.managers).not.toHaveBeenCalled();
@@ -98,7 +98,7 @@ describe('Dashboard', () => {
     service.teachers.mockReturnValue(throwError(() => new Error('boom')));
     service.managers.mockReturnValue(of(2));
 
-    const content = text(show(['Professeur', 'Utilisateur']));
+    const content = text(show(['Teacher', 'User']));
 
     expect(content).toContain('Chargement impossible');
     expect(content).toContain('comptes de gestion');
@@ -113,6 +113,6 @@ describe('Dashboard', () => {
       of({ total: 0, online: 0, offline: 0, pending: 0, revoked: 0, terminals: [] }),
     );
 
-    expect(text(show(['Borne']))).toContain('Aucune borne pour l');
+    expect(text(show(['Terminal']))).toContain('Aucune borne pour l');
   });
 });

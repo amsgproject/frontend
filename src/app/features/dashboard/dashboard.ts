@@ -53,9 +53,9 @@ export class Dashboard implements OnInit {
   protected readonly timeZone = FUSEAU_ECOLE;
   protected readonly statusLabels = TERMINAL_STATUS_LABELS;
 
-  protected readonly canSeeTeachers = this.permissions.can('read', 'Professeur');
-  protected readonly canSeeManagers = this.permissions.can('read', 'Utilisateur');
-  protected readonly canSeeTerminals = this.permissions.can('read', 'Borne');
+  protected readonly canSeeTeachers = this.permissions.can('read', 'Teacher');
+  protected readonly canSeeManagers = this.permissions.can('read', 'User');
+  protected readonly canSeeTerminals = this.permissions.can('read', 'Terminal');
   protected readonly canSeePrograms = this.permissions.can('read', 'Programme');
   protected readonly canSeeClasses = this.permissions.can('read', 'Classe');
   protected readonly canSeeCourses = this.permissions.can('read', 'Cours');

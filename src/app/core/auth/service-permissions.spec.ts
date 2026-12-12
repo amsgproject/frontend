@@ -20,13 +20,13 @@ describe('ServicePermissions', () => {
 
     expect(service.can('read', 'Cours')).toBe(true);
     expect(service.can('create', 'Cours')).toBe(false);
-    expect(service.can('read', 'Borne')).toBe(false);
+    expect(service.can('read', 'Terminal')).toBe(false);
   });
 
   it('« manage all » autorise tout', () => {
     const { service } = configurer(JSON.stringify([{ action: 'manage', subject: 'all' }]));
 
-    expect(service.can('delete', 'Utilisateur')).toBe(true);
+    expect(service.can('delete', 'User')).toBe(true);
   });
 
   it.each([[null], ['pas du json'], ['{"a":1}']])(
@@ -50,7 +50,7 @@ describe('ServicePermissions', () => {
 
 @Component({
   imports: [CanDirective],
-  template: `<button *appCan="['create', 'Utilisateur']">Ajouter</button>`,
+  template: `<button *appCan="['create', 'User']">Ajouter</button>`,
 })
 class Hote {}
 

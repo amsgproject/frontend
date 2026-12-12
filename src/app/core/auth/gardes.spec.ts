@@ -87,7 +87,7 @@ describe('gardes', () => {
     configurer(account());
 
     expect(run(permissionGuard('read', 'Cours'))).toBe(true);
-    expect(url(run(permissionGuard('read', 'Borne')))).toBe('/dashboard');
+    expect(url(run(permissionGuard('read', 'Terminal')))).toBe('/dashboard');
   });
   describe('teacherAreaGuard', () => {
     it('laisse passer un professeur et un administrateur', () => {
