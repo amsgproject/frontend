@@ -91,7 +91,7 @@ const SECTIONS: SectionMenu[] = [
         icon: 'check-circle',
         droit: ['read', 'Pointage'],
       },
-      { label: 'Bornes', route: '/bornes', icon: 'qr-code', droit: ['read', 'Terminal'] },
+      { label: 'Terminaux', route: '/bornes', icon: 'qr-code', droit: ['read', 'Terminal'] },
     ],
   },
   {

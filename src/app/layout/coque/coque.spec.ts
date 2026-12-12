@@ -45,7 +45,7 @@ describe('Coque', () => {
     for (const input of [
       'Tableau de bord',
       'Professeurs',
-      'Bornes',
+      'Terminaux',
       'Gestionnaires',
       'Facturation',
     ]) {
@@ -62,7 +62,7 @@ describe('Coque', () => {
 
     expect(text).toContain('Professeurs');
     expect(text).not.toContain('Gestionnaires');
-    expect(text).not.toContain('Bornes');
+    expect(text).not.toContain('Terminaux');
   });
 
   it("masque les entrées qu'un professeur n'a pas le droit de voir", () => {
@@ -75,7 +75,7 @@ describe('Coque', () => {
     expect(text).toContain('Pointages');
     expect(text).toContain('Facturation');
     expect(text).not.toContain('Professeurs');
-    expect(text).not.toContain('Bornes');
+    expect(text).not.toContain('Terminaux');
     expect(text).not.toContain('Gestionnaires');
     expect(text).not.toContain('Paramétrage');
   });
