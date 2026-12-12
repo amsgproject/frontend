@@ -1,0 +1,229 @@
+<div class="mx-auto flex w-full max-w-[1160px] flex-col gap-6 px-5 py-6 sm:px-7">
+  <header class="flex items-center justify-between gap-4">
+    <div>
+      <h1 class="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">Tableau de bord</h1>
+      <p class="mt-0.5 text-[12.5px] text-[#9CA3AF]">Vue d'ensemble de l'école</p>
+    </div>
+    <button type="button" class="bouton-icone" aria-label="Actualiser" (click)="load()">
+      <app-ui-icon name="refresh" [size]="17" />
+    </button>
+  </header>
+
+  @if (nothingToShow) {
+    <p
+      class="rounded-xl border border-dashed border-[#E5E7EB] bg-white px-4 py-10 text-center text-[13px] text-[#6B7280]"
+    >
+      Aucune information à afficher pour votre rôle.
+    </p>
+  }
+
+  <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    @if (canSeeTeachers) {
+      <article class="carte">
+        <header class="carte-titre">
+          <h2>Professeurs</h2>
+          <a routerLink="/professeurs" class="carte-lien">Voir</a>
+        </header>
+        @switch (teachers().state) {
+          @case ('ready') {
+            @if (teachers(); as current) {
+              @if (current.state === 'ready') {
+                <p class="carte-valeur">{{ current.data.total }}</p>
+                <p class="carte-detail">
+                  {{ current.data.active }} actif{{ current.data.active > 1 ? 's' : '' }} ·
+                  {{ current.data.inactive }} désactivé{{ current.data.inactive > 1 ? 's' : '' }}
+                </p>
+              }
+            }
+          }
+          @case ('error') {
+            <p class="carte-erreur" role="alert">Chargement impossible</p>
+          }
+          @default {
+            <div class="h-12 animate-pulse rounded-lg bg-[#F3F4F6]"></div>
+          }
+        }
+      </article>
+    }
+
+    @if (canSeeManagers) {
+      <article class="carte">
+        <header class="carte-titre">
+          <h2>Gestionnaires</h2>
+          <a routerLink="/gestionnaires" class="carte-lien">Voir</a>
+        </header>
+        @switch (managers().state) {
+          @case ('ready') {
+            @if (managers(); as current) {
+              @if (current.state === 'ready') {
+                <p class="carte-valeur">{{ current.data }}</p>
+                <p class="carte-detail">comptes de gestion</p>
+              }
+            }
+          }
+          @case ('error') {
+            <p class="carte-erreur" role="alert">Chargement impossible</p>
+          }
+          @default {
+            <div class="h-12 animate-pulse rounded-lg bg-[#F3F4F6]"></div>
+          }
+        }
+      </article>
+    }
+
+    @if (canSeePrograms) {
+      <article class="carte">
+        <header class="carte-titre"><h2>Programmes</h2></header>
+        @switch (programs().state) {
+          @case ('ready') {
+            @if (programs(); as current) {
+              @if (current.state === 'ready') {
+                <p class="carte-valeur">{{ current.data }}</p>
+                <p class="carte-detail">programmes d'enseignement</p>
+              }
+            }
+          }
+          @case ('error') {
+            <p class="carte-erreur" role="alert">Chargement impossible</p>
+          }
+          @default {
+            <div class="h-12 animate-pulse rounded-lg bg-[#F3F4F6]"></div>
+          }
+        }
+      </article>
+    }
+
+    @if (canSeeClasses) {
+      <article class="carte">
+        <header class="carte-titre"><h2>Classes</h2></header>
+        @switch (classes().state) {
+          @case ('ready') {
+            @if (classes(); as current) {
+              @if (current.state === 'ready') {
+                <p class="carte-valeur">{{ current.data }}</p>
+                <p class="carte-detail">classes créées</p>
+              }
+            }
+          }
+          @case ('error') {
+            <p class="carte-erreur" role="alert">Chargement impossible</p>
+          }
+          @default {
+            <div class="h-12 animate-pulse rounded-lg bg-[#F3F4F6]"></div>
+          }
+        }
+      </article>
+    }
+
+    @if (canSeeCourses) {
+      <article class="carte">
+        <header class="carte-titre"><h2>Cours</h2></header>
+        @switch (courses().state) {
+          @case ('ready') {
+            @if (courses(); as current) {
+              @if (current.state === 'ready') {
+                <p class="carte-valeur">{{ current.data }}</p>
+                <p class="carte-detail">cours au catalogue</p>
+              }
+            }
+          }
+          @case ('error') {
+            <p class="carte-erreur" role="alert">Chargement impossible</p>
+          }
+          @default {
+            <div class="h-12 animate-pulse rounded-lg bg-[#F3F4F6]"></div>
+          }
+        }
+      </article>
+    }
+  </div>
+
+  @if (canSeeTerminals) {
+    <section class="carte" aria-label="Bornes">
+      <header class="carte-titre">
+        <h2>Bornes</h2>
+        <a routerLink="/bornes" class="carte-lien">Gérer</a>
+      </header>
+
+      @switch (terminals().state) {
+        @case ('ready') {
+          @if (terminals(); as current) {
+            @if (current.state === 'ready') {
+              @if (current.data.total === 0) {
+                <p class="carte-detail">
+                  Aucune borne pour l'instant. Créez-en une depuis la page Bornes.
+                </p>
+              } @else {
+                <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  <div>
+                    <p class="carte-valeur !text-emerald-600">{{ current.data.online }}</p>
+                    <p class="carte-detail">en ligne</p>
+                  </div>
+                  <div>
+                    <p class="carte-valeur">{{ current.data.offline }}</p>
+                    <p class="carte-detail">hors ligne</p>
+                  </div>
+                  <div>
+                    <p class="carte-valeur">{{ current.data.pending }}</p>
+                    <p class="carte-detail">en attente d'appairage</p>
+                  </div>
+                  <div>
+                    <p class="carte-valeur">{{ current.data.revoked }}</p>
+                    <p class="carte-detail">révoquée{{ current.data.revoked > 1 ? 's' : '' }}</p>
+                  </div>
+                </div>
+
+                <ul class="divide-y divide-[#F0F1F5] rounded-xl border border-[#ECEEF2]">
+                  @for (terminal of shownTerminals(); track terminal.id) {
+                    <li class="flex items-center justify-between gap-3 px-3 py-2.5">
+                      <div class="min-w-0">
+                        <p class="truncate text-[13px] font-semibold text-[#111827]">
+                          {{ terminal.name }}
+                        </p>
+                        <p class="truncate text-[11.5px] text-[#9CA3AF]">
+                          {{ terminal.location || 'Emplacement non précisé' }}
+                        </p>
+                      </div>
+                      <div class="shrink-0 text-right">
+                        @if (terminal.status === 'ACTIVE') {
+                          <p
+                            class="text-[12px] font-semibold"
+                            [class.text-emerald-600]="terminal.online"
+                            [class.text-[#6B7280]]="!terminal.online"
+                          >
+                            {{ terminal.online ? 'En ligne' : 'Hors ligne' }}
+                          </p>
+                          @if (terminal.lastActivityAt) {
+                            <p class="text-[11px] text-[#9CA3AF]">
+                              {{ terminal.lastActivityAt | date: 'dd/MM HH:mm' : timeZone }}
+                            </p>
+                          }
+                        } @else {
+                          <p class="text-[12px] font-semibold text-[#6B7280]">
+                            {{ statusLabels[terminal.status] }}
+                          </p>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ul>
+                @if (hiddenTerminals() > 0) {
+                  <p class="carte-detail">
+                    et {{ hiddenTerminals() }} autre{{ hiddenTerminals() > 1 ? 's' : '' }} sur la
+                    page Bornes
+                  </p>
+                }
+              }
+            }
+          }
+        }
+        @case ('error') {
+          <p class="carte-erreur" role="alert">Chargement impossible</p>
+        }
+        @default {
+          <div class="h-24 animate-pulse rounded-lg bg-[#F3F4F6]"></div>
+        }
+      }
+    </section>
+  }
+</div>

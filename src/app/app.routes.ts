@@ -1,63 +1,183 @@
 import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { homeRoute } from './core/auth/accueil';
+import {
+  authenticatedGuard,
+  loggedInGuard,
+  guestGuard,
+  permissionGuard,
+  teacherAreaGuard,
+} from './core/auth/gardes';
+import { AuthenticationService } from './core/auth/service-authentification';
+import { Dashboard } from './features/dashboard/dashboard';
+import { Coque } from './layout/coque/coque';
+import { TeacherShell } from './layout/espace-prof/teacher-shell';
 import { PlaceholderPage } from './features/placeholder-page/placeholder-page';
-import { TimeTracker } from './features/time-tracker/time-tracker';
+
+const APP_NAME = 'Time Tracker';
+
+/** Page d'accueil selon le rôle : le professeur arrive sur le scan. */
+const home = () => {
+  const user = inject(AuthenticationService).user();
+  return user ? homeRoute(user) : '/connexion';
+};
+
+const placeholder = (path: string, title: string) => ({
+  path,
+  component: PlaceholderPage,
+  data: { title },
+  title: `${title} — ${APP_NAME}`,
+});
 
 export const routes: Routes = [
-  { path: '', redirectTo: 'time-tracker', pathMatch: 'full' },
-  { path: 'time-tracker', component: TimeTracker, title: 'Time Tracker — Wecrafts.com' },
   {
-    path: 'timesheet',
-    component: PlaceholderPage,
-    data: { title: 'Timesheet' },
-    title: 'Timesheet — Wecrafts.com',
+    // Page de l'appareil de pointage : publique, la borne s'identifie par son propre cookie.
+    path: 'borne',
+    loadComponent: () => import('./features/borne/borne-page').then((m) => m.TerminalPage),
+    title: `Borne de pointage — ${APP_NAME}`,
   },
   {
-    path: 'calendar',
-    component: PlaceholderPage,
-    data: { title: 'Calendar' },
-    title: 'Calendar — Wecrafts.com',
+    path: 'connexion',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./features/auth/connexion-page').then((m) => m.LoginPage),
+    title: `Connexion — ${APP_NAME}`,
   },
   {
-    path: 'dashboard',
-    component: PlaceholderPage,
-    data: { title: 'Dashboard' },
-    title: 'Dashboard — Wecrafts.com',
+    path: 'mot-de-passe-oublie',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/mot-de-passe-oublie-page').then((m) => m.ForgotPasswordPage),
+    title: `Mot de passe oublié — ${APP_NAME}`,
   },
   {
-    path: 'reports',
-    component: PlaceholderPage,
-    data: { title: 'Reports' },
-    title: 'Reports — Wecrafts.com',
+    path: 'reinitialiser-mot-de-passe',
+    canActivate: [guestGuard],
+    loadComponent: () =>
+      import('./features/auth/reinitialiser-mot-de-passe-page').then((m) => m.ResetPasswordPage),
+    title: `Nouveau mot de passe — ${APP_NAME}`,
   },
   {
-    path: 'projects',
-    component: PlaceholderPage,
-    data: { title: 'Projects' },
-    title: 'Projects — Wecrafts.com',
+    path: 'changer-mot-de-passe',
+    canActivate: [loggedInGuard],
+    loadComponent: () =>
+      import('./features/auth/changer-mot-de-passe-page').then((m) => m.ChangePasswordPage),
+    title: `Changer mon mot de passe — ${APP_NAME}`,
   },
   {
-    path: 'teams',
-    component: PlaceholderPage,
-    data: { title: 'Teams' },
-    title: 'Teams — Wecrafts.com',
+    path: 'prof',
+    component: TeacherShell,
+    canActivate: [authenticatedGuard, teacherAreaGuard],
+    children: [
+      { path: '', redirectTo: 'scanner', pathMatch: 'full' },
+      {
+        path: 'scanner',
+        loadComponent: () => import('./features/prof/scan-page').then((m) => m.ScanPage),
+        title: `Scanner la borne — ${APP_NAME}`,
+      },
+      {
+        path: 'pointages',
+        loadComponent: () =>
+          import('./features/prof/coming-soon-page').then((m) => m.ComingSoonPage),
+        data: {
+          title: 'Mes pointages',
+          icon: 'clock',
+          description:
+            'La liste de vos séances pointées apparaîtra ici dès que le pointage sera activé.',
+        },
+        title: `Mes pointages — ${APP_NAME}`,
+      },
+      {
+        path: 'facturation',
+        loadComponent: () =>
+          import('./features/prof/coming-soon-page').then((m) => m.ComingSoonPage),
+        data: {
+          title: 'Ma facturation',
+          icon: 'receipt',
+          description: 'Vos montants à facturer apparaîtront ici dès que le pointage sera activé.',
+        },
+        title: `Ma facturation — ${APP_NAME}`,
+      },
+      {
+        path: 'profil',
+        loadComponent: () => import('./features/profil/profil-page').then((m) => m.ProfilePage),
+        title: `Profil — ${APP_NAME}`,
+      },
+    ],
   },
   {
-    path: 'clients',
-    component: PlaceholderPage,
-    data: { title: 'Clients' },
-    title: 'Clients — Wecrafts.com',
+    path: '',
+    component: Coque,
+    canActivate: [authenticatedGuard],
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: home },
+      {
+        path: 'mon-profil',
+        loadComponent: () => import('./features/profil/profil-page').then((m) => m.ProfilePage),
+        title: `Profil — ${APP_NAME}`,
+      },
+
+      { path: 'dashboard', component: Dashboard, title: `Tableau de bord — ${APP_NAME}` },
+      { ...placeholder('cours', 'Cours'), canActivate: [permissionGuard('read', 'Cours')] },
+      { ...placeholder('classes', 'Classes'), canActivate: [permissionGuard('read', 'Classe')] },
+      {
+        ...placeholder('affectations', 'Affectations'),
+        canActivate: [permissionGuard('read', 'Affectation')],
+      },
+      { ...placeholder('seances', 'Séances'), canActivate: [permissionGuard('read', 'Seance')] },
+      {
+        ...placeholder('pointages', 'Pointages'),
+        canActivate: [permissionGuard('read', 'Pointage')],
+      },
+      {
+        path: 'bornes',
+        canActivate: [permissionGuard('read', 'Borne')],
+        loadComponent: () => import('./features/bornes/bornes-page').then((m) => m.TerminalsPage),
+        title: `Bornes — ${APP_NAME}`,
+      },
+      {
+        path: 'professeurs',
+        canActivate: [permissionGuard('read', 'Professeur')],
+        data: { role: 'TEACHER' },
+        loadComponent: () =>
+          import('./features/utilisateurs/utilisateurs-page').then((m) => m.UsersPage),
+        title: `Professeurs — ${APP_NAME}`,
+      },
+      {
+        path: 'gestionnaires',
+        canActivate: [permissionGuard('read', 'Utilisateur')],
+        data: { role: 'MANAGER' },
+        loadComponent: () =>
+          import('./features/utilisateurs/utilisateurs-page').then((m) => m.UsersPage),
+        title: `Gestionnaires — ${APP_NAME}`,
+      },
+      {
+        path: 'professeurs/:id',
+        canActivate: [permissionGuard('read', 'Professeur')],
+        data: { role: 'TEACHER' },
+        loadComponent: () =>
+          import('./features/utilisateurs/detail-utilisateur-page').then((m) => m.UserDetailPage),
+        title: `Fiche professeur — ${APP_NAME}`,
+      },
+      {
+        path: 'gestionnaires/:id',
+        canActivate: [permissionGuard('read', 'Utilisateur')],
+        data: { role: 'MANAGER' },
+        loadComponent: () =>
+          import('./features/utilisateurs/detail-utilisateur-page').then((m) => m.UserDetailPage),
+        title: `Fiche gestionnaire — ${APP_NAME}`,
+      },
+      {
+        ...placeholder('facturation', 'Facturation'),
+        canActivate: [permissionGuard('read', 'Facture')],
+      },
+      {
+        path: 'parametrage',
+        canActivate: [permissionGuard('read', 'Parametre')],
+        loadComponent: () =>
+          import('./features/parametrage/parametrage-page').then((m) => m.SettingsPage),
+        title: `Paramétrage — ${APP_NAME}`,
+      },
+      { path: '**', redirectTo: home },
+    ],
   },
-  {
-    path: 'tags',
-    component: PlaceholderPage,
-    data: { title: 'Tags' },
-    title: 'Tags — Wecrafts.com',
-  },
-  {
-    path: 'settings',
-    component: PlaceholderPage,
-    data: { title: 'Settings' },
-    title: 'Settings — Wecrafts.com',
-  },
-  { path: '**', redirectTo: 'time-tracker' },
 ];

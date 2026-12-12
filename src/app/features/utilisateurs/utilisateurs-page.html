@@ -1,0 +1,213 @@
+<div class="mx-auto flex w-full max-w-[1160px] flex-col gap-6 px-5 py-6 sm:px-7">
+  <header class="flex items-center justify-between gap-4">
+    <div>
+      <h1 class="text-[22px] font-bold tracking-[-0.02em] text-[#111827]">{{ textes.titre }}</h1>
+      <p class="mt-0.5 text-[12.5px] text-[#9CA3AF]">
+        {{ textes.sousTitre }}
+      </p>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button type="button" class="bouton-icone" aria-label="Actualiser" (click)="load()">
+        <app-ui-icon name="refresh" [size]="17" />
+      </button>
+      <button
+        *appCan="['create', creationSubject]"
+        type="button"
+        class="bouton-principal"
+        (click)="open({ type: 'creation' })"
+      >
+        <app-ui-icon name="plus-circle" [size]="15" />
+        {{ textes.ajouter }}
+      </button>
+    </div>
+  </header>
+
+  <section aria-label="Filtres" class="grid grid-cols-1 gap-2.5 sm:grid-cols-[minmax(0,1fr)_180px]">
+    <div class="relative">
+      <app-ui-icon
+        name="search"
+        [size]="15"
+        class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[#9CA3AF]"
+      />
+      <input
+        type="search"
+        class="champ pl-9"
+        placeholder="Rechercher un nom, un prénom ou un e-mail"
+        [attr.aria-label]="'Rechercher ' + textes.article"
+        (input)="typeSearch($any($event.target).value)"
+      />
+    </div>
+    <select
+      class="champ"
+      aria-label="Filtrer par statut"
+      (change)="updateFilter({ active: $any($event.target).value })"
+    >
+      <option value="">Tous les statuts</option>
+      <option value="true">Actifs</option>
+      <option value="false">Désactivés</option>
+    </select>
+  </section>
+
+  <section [attr.aria-label]="'Liste des ' + textes.pluriel" class="space-y-2.5">
+    <div class="flex items-center justify-between px-0.5">
+      <h2 class="text-[13.5px] font-semibold text-[#111827]">{{ textes.titre }}</h2>
+      @if (data(); as page) {
+        <p class="text-[12.5px] text-[#9CA3AF]">
+          <span class="tabular-nums font-semibold text-[#111827]">{{ page.total }}</span>
+          {{ page.total > 1 ? textes.pluriel : textes.singulier }}
+        </p>
+      }
+    </div>
+
+    <div class="rounded-2xl border border-[#F0F1F5] bg-[#F5F6F8] p-3">
+      <div
+        class="space-y-2 rounded-xl border border-[#ECEEF2]/80 bg-[#FAFAFB] p-3"
+        [attr.aria-busy]="chargement()"
+      >
+        @if (error(); as message) {
+          <div
+            role="alert"
+            class="flex flex-col items-center gap-3 rounded-xl border border-dashed border-rose-200 bg-white px-4 py-10 text-center"
+          >
+            <p class="text-[13px] font-semibold text-rose-700">
+              Impossible de charger les {{ textes.pluriel }}
+            </p>
+            <p class="text-[12.5px] text-[#6B7280]">{{ message }}</p>
+            <button type="button" class="bouton-secondaire" (click)="load()">Réessayer</button>
+          </div>
+        } @else if (chargement() && !data()) {
+          @for (ligne of [1, 2, 3]; track ligne) {
+            <div class="h-[60px] animate-pulse rounded-xl border border-[#ECEEF2] bg-white"></div>
+          }
+        } @else if (noResult()) {
+          <div
+            class="flex flex-col items-center gap-1 rounded-xl border border-dashed border-[#E5E7EB] bg-white px-4 py-10 text-center"
+          >
+            <p class="text-[13px] font-semibold text-[#111827]">
+              {{ activeFilter() ? textes.clearFilter : textes.vide }}
+            </p>
+            <p class="text-[12.5px] text-[#9CA3AF]">
+              {{ activeFilter() ? 'Modifiez les filtres de recherche.' : textes.aide }}
+            </p>
+          </div>
+        } @else {
+          @for (user of data()?.elements; track user.id) {
+            <article
+              class="rounded-xl border border-[#ECEEF2] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(16,24,40,0.02)]"
+            >
+              <div
+                class="grid grid-cols-1 items-center gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.2fr)_auto_auto]"
+              >
+                <div class="min-w-0">
+                  <p class="truncate text-[13px] font-semibold text-[#111827]">
+                    {{ user.firstName }} {{ user.lastName }}
+                  </p>
+                  <p class="truncate text-[12px] text-[#9CA3AF]">{{ user.email }}</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span
+                    class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                    [class]="
+                      user.active ? 'bg-emerald-50 text-emerald-700' : 'bg-[#F3F4F6] text-[#6B7280]'
+                    "
+                  >
+                    {{ user.active ? 'Actif' : 'Désactivé' }}
+                  </span>
+                  @if (user.mustChangePassword) {
+                    <span
+                      class="inline-flex rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-700"
+                    >
+                      Mot de passe temporaire
+                    </span>
+                  }
+                </div>
+
+                <p class="tabular-nums text-[11.5px] text-[#9CA3AF]">
+                  Créé le {{ user.createdAt | date: 'dd/MM/yyyy' : fuseau }}
+                </p>
+
+                <div class="flex items-center justify-end gap-0.5">
+                  <a
+                    [routerLink]="[user.id]"
+                    class="bouton-icone"
+                    title="Voir la fiche"
+                    aria-label="Voir la fiche de {{ user.firstName }} {{ user.lastName }}"
+                  >
+                    <app-ui-icon name="eye" [size]="15" />
+                  </a>
+                  <app-actions-utilisateur
+                    [user]="user"
+                    [titreModification]="textes.modification"
+                    [compact]="true"
+                    (updated)="load()"
+                    (deleted)="load()"
+                  />
+                </div>
+              </div>
+            </article>
+          }
+        }
+      </div>
+    </div>
+
+    @if (totalPages() > 1) {
+      <nav aria-label="Pagination" class="flex items-center justify-end gap-2">
+        <button
+          type="button"
+          class="bouton-secondaire !h-8 !px-3"
+          [disabled]="filter().page <= 1"
+          (click)="changePage(filter().page - 1)"
+        >
+          Précédent
+        </button>
+        <span class="tabular-nums text-[12.5px] text-[#6B7280]"
+          >Page {{ filter().page }} sur {{ totalPages() }}</span
+        >
+        <button
+          type="button"
+          class="bouton-secondaire !h-8 !px-3"
+          [disabled]="filter().page >= totalPages()"
+          (click)="changePage(filter().page + 1)"
+        >
+          Suivant
+        </button>
+      </nav>
+    }
+  </section>
+</div>
+
+@if (dialogue(); as current) {
+  @switch (current.type) {
+    @case ('creation') {
+      <app-modale [titre]="textes.creation" (fermer)="fermer()">
+        <app-formulaire-utilisateur
+          [roleFixe]="role"
+          [enCours]="operationEnCours()"
+          [error]="dialogError()"
+          (save)="save($event)"
+          (annuler)="fermer()"
+        />
+      </app-modale>
+    }
+    @case ('identifiants') {
+      <app-modale titre="Identifiants" (fermer)="fermer()">
+        @if (current.result.emailSent) {
+          <p class="text-[13px] text-[#4B5563]">
+            Un e-mail contenant un mot de passe temporaire a été envoyé à
+            <strong>{{ current.result.user.email }}</strong>. Il devra le changer à sa première
+            connexion.
+          </p>
+        } @else {
+          <p role="alert" class="rounded-lg bg-amber-50 px-3 py-2 text-[12.5px] text-amber-800">
+            L'e-mail n'a pas pu être envoyé à {{ current.result.user.email }}. Le compte est créé :
+            utilisez « Réinitialiser le mot de passe » pour réessayer.
+          </p>
+        }
+        <div class="mt-5 flex justify-end">
+          <button type="button" class="bouton-principal" (click)="fermer()">Fermer</button>
+        </div>
+      </app-modale>
+    }
+  }
+}
