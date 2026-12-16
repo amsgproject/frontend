@@ -71,8 +71,18 @@ const SECTIONS: SectionMenu[] = [
         icon: 'clients',
         droit: ['read', 'Teacher'],
       },
-      { label: 'Cours', route: '/cours', icon: 'book', droit: ['read', 'Course'] },
-      { label: 'Classes', route: '/classes', icon: 'teams', droit: ['read', 'SchoolClass'] },
+      {
+        label: 'Classes et cours',
+        route: '/classes',
+        icon: 'teams',
+        droit: ['read', 'SchoolClass'],
+      },
+      {
+        label: 'Emploi du temps',
+        route: '/seances',
+        icon: 'calendar',
+        droit: ['read', 'SchoolClass'],
+      },
       {
         label: 'Affectations',
         route: '/affectations',
@@ -84,7 +94,6 @@ const SECTIONS: SectionMenu[] = [
   {
     title: 'POINTAGE',
     items: [
-      { label: 'Séances', route: '/seances', icon: 'calendar', droit: ['read', 'TeachingSession'] },
       {
         label: 'Pointages',
         route: '/pointages',

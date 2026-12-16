@@ -1,0 +1,295 @@
+<main class="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-5 py-6 sm:px-7">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Emploi du temps</h1>
+    <a
+      class="bouton-secondaire"
+      routerLink="/classes"
+      [queryParams]="classId() ? { classe: classId() } : {}"
+      >Préparer les classes et les cours</a
+    >
+  </header>
+
+  @let options = catalog();
+  @let schedule = week();
+  @if (options.state === 'error') {
+    <p role="alert" class="text-sm text-rose-700">{{ options.message }}</p>
+    <button type="button" class="bouton-secondaire self-start" (click)="retryCatalog()">
+      Réessayer
+    </button>
+  } @else if (options.state === 'loading') {
+    <p role="status" class="text-sm text-slate-600">
+      Chargement des classes, des cours et des professeurs…
+    </p>
+  } @else {
+    <section
+      class="flex flex-wrap items-end justify-between gap-4 rounded-xl border border-slate-200 bg-white p-4"
+    >
+      <label class="grid flex-1 gap-1.5 text-sm font-medium sm:max-w-md">
+        Classe
+        <select
+          class="champ"
+          #classSelect
+          [disabled]="saving()"
+          (change)="selectClass(classSelect.value)"
+        >
+          <option value="" [selected]="!classId()">Choisir une classe</option>
+          @for (entry of options.data.classes; track entry.id) {
+            <option [value]="entry.id" [selected]="entry.id === classId()">
+              {{ entry.name }}{{ entry.description ? ' · ' + entry.description : '' }}
+            </option>
+          }
+        </select>
+      </label>
+      <div class="flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="bouton-secondaire"
+          [disabled]="saving()"
+          (click)="shiftWeek(-7)"
+        >
+          Semaine précédente
+        </button>
+        <button
+          type="button"
+          class="bouton-secondaire"
+          [disabled]="saving()"
+          (click)="currentWeek()"
+        >
+          Cette semaine
+        </button>
+        <button
+          type="button"
+          class="bouton-secondaire"
+          [disabled]="saving()"
+          (click)="shiftWeek(7)"
+        >
+          Semaine suivante
+        </button>
+      </div>
+    </section>
+
+    @if (!classId()) {
+      <p class="text-sm text-slate-600">
+        {{
+          options.data.classes.length
+            ? 'Choisissez une classe pour afficher son emploi du temps.'
+            : 'Créez une classe pour commencer à planifier ses cours.'
+        }}
+      </p>
+    } @else if (schedule?.state === 'error') {
+      <p role="alert" class="text-sm text-rose-700">{{ schedule?.message }}</p>
+      <button type="button" class="bouton-secondaire self-start" (click)="retryWeek()">
+        Réessayer
+      </button>
+    } @else if (schedule?.state === 'ready') {
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          @if (schedule?.data?.program; as program) {
+            <p class="text-sm text-slate-600">{{ program.title }}</p>
+          }
+          <h2 class="text-lg font-semibold text-slate-900">{{ weekLabel() }}</h2>
+        </div>
+        @if (
+          canCreate() &&
+          availableCourses(schedule?.data?.program ?? null).length &&
+          activeTeachers().length
+        ) {
+          <button
+            type="button"
+            class="bouton-principal"
+            [disabled]="saving()"
+            (click)="openForm('new')"
+          >
+            Programmer une séance
+          </button>
+        }
+      </div>
+
+      @if (canCreate() && !availableCourses(schedule?.data?.program ?? null).length) {
+        <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          Attribuez un programme à la classe et ajoutez-y les matières à programmer.
+        </p>
+      }
+      @if (canCreate() && !activeTeachers().length) {
+        <p class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+          Ajoutez ou réactivez un compte dans
+          <a class="underline" routerLink="/professeurs">Professeurs</a>.
+        </p>
+      }
+
+      @if (editing(); as edit) {
+        <form
+          [formGroup]="form"
+          (ngSubmit)="save()"
+          class="grid gap-4 rounded-xl border border-slate-200 bg-white p-4"
+        >
+          <h3 class="font-semibold text-slate-900">
+            {{ edit === 'new' ? 'Nouvelle séance' : 'Modifier la séance' }}
+          </h3>
+          <fieldset [disabled]="saving()" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            @if (edit === 'new') {
+              <label class="grid gap-1 text-sm font-medium">
+                Matière
+                <select class="champ" formControlName="courseId" required>
+                  <option value="">Choisir une matière</option>
+                  @for (
+                    teaching of availableCourses(schedule?.data?.program ?? null);
+                    track teaching.courseId
+                  ) {
+                    <option [value]="teaching.courseId">
+                      {{ courses().get(teaching.courseId) }} · {{ teaching.annualHours }} h/an
+                    </option>
+                  }
+                </select>
+              </label>
+            } @else {
+              <p class="text-sm font-medium">
+                Matière<span class="mt-1 block text-slate-700">{{
+                  courses().get(edit.courseId) ?? 'Ancienne matière'
+                }}</span>
+              </p>
+            }
+            <label class="grid gap-1 text-sm font-medium">
+              Professeur
+              <select class="champ" formControlName="teacherUserId" required>
+                <option value="">Choisir un professeur</option>
+                @if (edit !== 'new' && edit.teacherUserId && !teacherIsActive(edit.teacherUserId)) {
+                  <option [value]="edit.teacherUserId">
+                    {{ teacherLabel(edit.teacherUserId) }} · compte inactif
+                  </option>
+                }
+                @for (teacher of activeTeachers(); track teacher.id) {
+                  <option [value]="teacher.id">
+                    {{ teacher.firstName }} {{ teacher.lastName }}
+                  </option>
+                }
+              </select>
+            </label>
+            <label class="grid gap-1 text-sm font-medium"
+              >Date<input type="date" class="champ" formControlName="date" required
+            /></label>
+            <label class="grid gap-1 text-sm font-medium"
+              >Heure de début<input type="time" class="champ" formControlName="startTime" required
+            /></label>
+            <label class="grid gap-1 text-sm font-medium"
+              >Durée (minutes)<input
+                type="number"
+                min="1"
+                step="1"
+                class="champ"
+                formControlName="durationMinutes"
+                [placeholder]="edit === 'new' ? 'Durée par défaut' : 'Durée actuelle'"
+            /></label>
+          </fieldset>
+          @if (actionError()) {
+            <p role="alert" class="text-sm text-rose-700">{{ actionError() }}</p>
+          }
+          <div class="flex flex-wrap gap-2">
+            <button type="submit" class="bouton-principal" [disabled]="form.invalid || saving()">
+              {{ edit === 'new' ? 'Programmer' : 'Enregistrer' }}
+            </button>
+            <button
+              type="button"
+              class="bouton-secondaire"
+              [disabled]="saving()"
+              (click)="closeForm()"
+            >
+              Fermer
+            </button>
+          </div>
+        </form>
+      }
+
+      @if (cancelling(); as cancelled) {
+        <div class="space-y-3 rounded-xl border border-rose-200 bg-white p-4">
+          <p class="text-sm">
+            Annuler {{ courses().get(cancelled.courseId) ?? 'cette séance' }} du
+            {{ cancelled.date }} à {{ cancelled.startTime }} ?
+          </p>
+          @if (actionError()) {
+            <p role="alert" class="text-sm text-rose-700">{{ actionError() }}</p>
+          }
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="bouton-danger"
+              [disabled]="saving()"
+              (click)="cancelSession()"
+            >
+              Confirmer l’annulation
+            </button>
+            <button
+              type="button"
+              class="bouton-secondaire"
+              [disabled]="saving()"
+              (click)="closeForm()"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (confirmation()) {
+        <p class="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">
+          {{ confirmation() }}
+        </p>
+      }
+
+      <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
+        @for (day of days(); track day.date) {
+          <section
+            class="min-w-0 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5"
+            [class.ring-2]="day.date === currentDate"
+            [class.ring-orange-300]="day.date === currentDate"
+          >
+            <h3 class="text-sm font-semibold capitalize text-slate-800">
+              <time [attr.datetime]="day.date">{{ day.label }}</time>
+            </h3>
+            @for (session of day.sessions; track session.id) {
+              <article
+                class="space-y-1 break-words rounded-lg border border-slate-200 border-l-4 border-l-orange-500 bg-white p-2 text-sm"
+              >
+                <p class="font-medium tabular-nums text-slate-600">
+                  {{ session.startTime }}–{{ endTime(session.startTime, session.durationMinutes) }}
+                </p>
+                <h4 class="font-semibold text-slate-900">
+                  {{ courses().get(session.courseId) ?? 'Ancienne matière' }}
+                </h4>
+                <p class="text-slate-600">{{ teacherLabel(session.teacherUserId) }}</p>
+                @if (canUpdate() || canDelete()) {
+                  <div class="flex flex-wrap gap-x-2 text-xs">
+                    @if (canUpdate()) {
+                      <button
+                        type="button"
+                        class="text-slate-700 underline"
+                        [disabled]="saving()"
+                        (click)="openForm(session)"
+                      >
+                        Modifier
+                      </button>
+                    }
+                    @if (canDelete()) {
+                      <button
+                        type="button"
+                        class="text-rose-700 underline"
+                        [disabled]="saving()"
+                        (click)="askCancellation(session)"
+                      >
+                        Annuler
+                      </button>
+                    }
+                  </div>
+                }
+              </article>
+            } @empty {
+              <p class="text-xs text-slate-500">Aucune séance</p>
+            }
+          </section>
+        }
+      </div>
+    } @else {
+      <p role="status" class="text-sm text-slate-600">Chargement de l’emploi du temps…</p>
+    }
+  }
+</main>

@@ -117,18 +117,27 @@ export const routes: Routes = [
       },
 
       { path: 'dashboard', component: Dashboard, title: `Tableau de bord — ${APP_NAME}` },
-      { ...placeholder('cours', 'Course'), canActivate: [permissionGuard('read', 'Course')] },
+      { path: 'cours', redirectTo: 'classes', pathMatch: 'full' },
       {
-        ...placeholder('classes', 'Classes'),
+        path: 'classes',
         canActivate: [permissionGuard('read', 'SchoolClass')],
+        loadComponent: () =>
+          import('./features/planning/class-setup-page').then((m) => m.ClassSetupPage),
+        title: 'Classes et cours — Time Tracker',
       },
       {
         ...placeholder('affectations', 'Affectations'),
         canActivate: [permissionGuard('read', 'Assignment')],
       },
       {
-        ...placeholder('seances', 'Séances'),
-        canActivate: [permissionGuard('read', 'TeachingSession')],
+        path: 'seances',
+        canActivate: [
+          permissionGuard('read', 'SchoolClass'),
+          permissionGuard('read', 'TeachingSession'),
+        ],
+        loadComponent: () =>
+          import('./features/planning/planning-page').then((m) => m.PlanningPage),
+        title: 'Emploi du temps — Time Tracker',
       },
       {
         ...placeholder('pointages', 'Pointages'),

@@ -1,0 +1,179 @@
+<main class="mx-auto flex w-full max-w-[1160px] flex-col gap-5 px-5 py-6 sm:px-7">
+  <header class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Classes et cours</h1>
+    <a
+      class="bouton-secondaire"
+      routerLink="/seances"
+      [queryParams]="classId() ? { classe: classId() } : {}"
+      >Voir l’emploi du temps</a
+    >
+  </header>
+
+  @if (notice()) {
+    <p role="status" class="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+      {{ notice() }}
+    </p>
+  }
+  @if (failure()) {
+    <p role="alert" class="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{{ failure() }}</p>
+  }
+
+  @let options = catalog();
+  @if (options?.state === 'error') {
+    <p role="alert" class="text-sm text-rose-700">{{ options?.message }}</p>
+    <button type="button" class="bouton-secondaire self-start" (click)="reload()">Réessayer</button>
+  }
+  @if (options?.state === 'ready') {
+    <section class="grid gap-4 rounded-xl border border-slate-200 bg-white p-4">
+      <label class="grid max-w-md gap-1 text-sm font-medium">
+        Classe à préparer
+        <select
+          #classSelect
+          class="champ"
+          [disabled]="saving()"
+          (change)="selectClass(classSelect.value)"
+        >
+          <option value="" [selected]="!classId()">Choisir une classe</option>
+          @for (entry of options?.data?.classes; track entry.id) {
+            <option [value]="entry.id" [selected]="entry.id === classId()">
+              {{ entry.name }}{{ entry.description ? ' · ' + entry.description : '' }}
+            </option>
+          }
+        </select>
+      </label>
+      @let selected = program();
+      @if (selected?.state === 'error') {
+        <p role="alert" class="text-sm text-rose-700">{{ selected?.message }}</p>
+        <button type="button" class="bouton-secondaire justify-self-start" (click)="reload()">
+          Réessayer
+        </button>
+      } @else if (selected?.state === 'loading') {
+        <p role="status" class="text-sm text-slate-600">Chargement du programme…</p>
+      } @else if (selected?.state === 'ready') {
+        @if (selected?.data; as currentProgram) {
+          <h2 class="font-semibold">{{ currentProgram.title }}</h2>
+          @if (currentProgram.teachings.length) {
+            <ul class="space-y-1 text-sm text-slate-700">
+              @for (teaching of currentProgram.teachings; track teaching.courseId) {
+                <li>{{ courseName(teaching.courseId) }} · {{ teaching.annualHours }} h/an</li>
+              }
+            </ul>
+          }
+          <form
+            #teachingForm
+            (submit)="
+              $event.preventDefault();
+              addCourse(currentProgram, course.value, hours.valueAsNumber, teachingForm)
+            "
+          >
+            <fieldset [disabled]="saving()" class="flex flex-wrap items-end gap-3">
+              <label class="grid min-w-52 flex-1 gap-1 text-sm font-medium">
+                Matière à ajouter au programme
+                <select #course class="champ" required>
+                  <option value="">Choisir une matière</option>
+                  @for (entry of options?.data?.courses; track entry.id) {
+                    @if (availableCourse(entry.id, currentProgram)) {
+                      <option [value]="entry.id">{{ entry.title }}</option>
+                    }
+                  }
+                </select>
+              </label>
+              <label class="grid gap-1 text-sm font-medium"
+                >Volume annuel (heures)<input
+                  #hours
+                  class="champ"
+                  type="number"
+                  min="1"
+                  step="1"
+                  required
+              /></label>
+              <button class="bouton-principal" type="submit">Ajouter au programme</button>
+            </fieldset>
+          </form>
+          <p class="text-sm text-slate-600">
+            La maquette est commune à toutes les classes qui suivent ce programme.
+          </p>
+        } @else {
+          <form (submit)="$event.preventDefault(); assign()">
+            <fieldset [disabled]="saving()" class="flex flex-wrap items-end gap-3">
+              <label class="grid min-w-52 flex-1 gap-1 text-sm font-medium">
+                Programme à attribuer
+                <select
+                  #programSelect
+                  class="champ"
+                  required
+                  (change)="programId.set(programSelect.value)"
+                >
+                  <option value="" [selected]="!programId()">Choisir un programme</option>
+                  @for (entry of options?.data?.programs; track entry.id) {
+                    <option [value]="entry.id" [selected]="entry.id === programId()">
+                      {{ entry.title }}
+                    </option>
+                  }
+                </select>
+              </label>
+              <button type="submit" class="bouton-principal">Attribuer le programme</button>
+            </fieldset>
+          </form>
+        }
+      }
+    </section>
+  } @else if (!options) {
+    <p role="status" class="text-sm text-slate-600">Chargement des classes et des programmes…</p>
+  }
+
+  <div class="grid gap-4 lg:grid-cols-3">
+    <form
+      #classForm
+      (submit)="$event.preventDefault(); createClass(className.value, department.value, classForm)"
+      class="rounded-xl border border-slate-200 bg-white p-4"
+    >
+      <fieldset [disabled]="saving()" class="grid gap-3">
+        <legend class="pb-3 font-semibold">Nouvelle classe</legend>
+        <label class="grid gap-1 text-sm font-medium"
+          >Nom<input #className class="champ" placeholder="Licence 3 Génie logiciel" required
+        /></label>
+        <label class="grid gap-1 text-sm font-medium"
+          >Département ou description<input
+            #department
+            class="champ"
+            placeholder="Génie informatique"
+        /></label>
+        <button class="bouton-secondaire justify-self-start" type="submit">Créer la classe</button>
+      </fieldset>
+    </form>
+    <form
+      #programForm
+      (submit)="$event.preventDefault(); createProgram(programTitle.value, programForm)"
+      class="rounded-xl border border-slate-200 bg-white p-4"
+    >
+      <fieldset [disabled]="saving()" class="grid gap-3">
+        <legend class="pb-3 font-semibold">Nouveau programme</legend>
+        <label class="grid gap-1 text-sm font-medium"
+          >Intitulé<input #programTitle class="champ" required
+        /></label>
+        <button class="bouton-secondaire justify-self-start" type="submit">
+          Créer le programme
+        </button>
+      </fieldset>
+    </form>
+    <form
+      #courseForm
+      (submit)="
+        $event.preventDefault(); createCourse(courseTitle.value, description.value, courseForm)
+      "
+      class="rounded-xl border border-slate-200 bg-white p-4"
+    >
+      <fieldset [disabled]="saving()" class="grid gap-3">
+        <legend class="pb-3 font-semibold">Nouvelle matière</legend>
+        <label class="grid gap-1 text-sm font-medium"
+          >Intitulé<input #courseTitle class="champ" minlength="2" placeholder="Angular" required
+        /></label>
+        <label class="grid gap-1 text-sm font-medium"
+          >Description<input #description class="champ" minlength="5" required
+        /></label>
+        <button class="bouton-secondaire justify-self-start" type="submit">Créer la matière</button>
+      </fieldset>
+    </form>
+  </div>
+</main>
