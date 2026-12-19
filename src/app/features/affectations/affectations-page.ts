@@ -34,7 +34,7 @@ export class AffectationsPage implements OnInit {
   protected readonly formError = signal<string | null>(null);
   protected readonly editing = signal<AffectationView | null>(null);
   protected readonly catalog = signal<AffectationCatalog | null>(null);
-  protected readonly days = [1, 2, 3, 4, 5] as const;
+  protected readonly days = [1, 2, 3, 4, 5, 6] as const;
   protected readonly dayName = dayName;
 
   protected readonly form = this.fb.nonNullable.group({

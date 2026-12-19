@@ -40,7 +40,7 @@ const QUERY_CATALOG = `query ($users: UserFilterInput!, $classes: SchoolClassFil
   rooms { id name }
 }`;
 
-const DAY_NAMES = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
+const DAY_NAMES = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
 export const dayName = (d: number): string => DAY_NAMES[d] ?? '';
 
 const FRAGMENT = `{
