@@ -187,8 +187,13 @@ export const routes: Routes = [
         title: `Fiche gestionnaire — ${APP_NAME}`,
       },
       {
-        ...placeholder('facturation', 'Facturation'),
+        path: 'facturation',
         canActivate: [permissionGuard('read', 'Invoice')],
+        loadComponent: () =>
+          import('./features/facturation/facturation-page').then(
+            (m) => m.FacturationPage,
+          ),
+        title: `Facturation — ${APP_NAME}`,
       },
       {
         path: 'parametrage',

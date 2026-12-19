@@ -1,0 +1,108 @@
+<section class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6">
+  <header class="flex items-center justify-between">
+    <div>
+      <h1 class="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Facturation</h1>
+      <p class="mt-0.5 text-[12.5px] text-[#6B7280]">
+        Récapitulatif des pointages et montants à payer par professeur.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="bouton-secondaire !h-9 !px-4 text-[13px]"
+      (click)="downloadPdf()"
+    >
+      Exporter PDF
+    </button>
+  </header>
+
+  <!-- Filtres -->
+  <div class="rounded-2xl border border-[#ECEEF2] bg-white p-5">
+    <form [formGroup]="filterForm" (ngSubmit)="search()" class="flex flex-wrap gap-3 items-end">
+      <label class="flex flex-col gap-1">
+        <span class="text-[12px] font-medium text-[#374151]">Du</span>
+        <input formControlName="fromDate" type="date" class="champ-texte !h-9 text-[13px]" />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-[12px] font-medium text-[#374151]">Au</span>
+        <input formControlName="toDate" type="date" class="champ-texte !h-9 text-[13px]" />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-[12px] font-medium text-[#374151]">Professeur (ID, optionnel)</span>
+        <input
+          formControlName="teacherId"
+          class="champ-texte !h-9 text-[13px]"
+          placeholder="UUID du professeur"
+          autocomplete="off"
+        />
+      </label>
+      <button type="submit" class="bouton-principal !h-9 !px-4 text-[13px]" [disabled]="loading()">
+        {{ loading() ? 'Chargement…' : 'Rechercher' }}
+      </button>
+    </form>
+  </div>
+
+  @if (error()) {
+    <p class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700" role="alert">
+      {{ error() }}
+    </p>
+  }
+
+  @if (!loading() && summaries().length === 0) {
+    <div class="rounded-2xl border border-dashed border-[#ECEEF2] p-8 text-center text-[13px] text-[#9CA3AF]">
+      Aucun pointage sur cette période.
+    </div>
+  }
+
+  @for (summary of summaries(); track summary.teacherId) {
+    <div class="rounded-2xl border border-[#ECEEF2] bg-white overflow-hidden">
+      <!-- Teacher header -->
+      <div class="flex items-center justify-between bg-[#F9FAFB] px-5 py-3">
+        <div>
+          <p class="text-[14px] font-semibold text-[#111827]">
+            {{ summary.teacherFirstName }} {{ summary.teacherLastName }}
+          </p>
+          <p class="text-[11px] text-[#6B7280]">{{ summary.lines.length }} pointage(s)</p>
+        </div>
+        <div class="text-right">
+          <p class="text-[16px] font-bold text-[#F2551C]">{{ formatFcfa(summary.totalAmountFcfa) }}</p>
+          <p class="text-[11px] text-[#6B7280]">{{ formatMinutes(summary.totalMinutes) }} facturées</p>
+        </div>
+      </div>
+
+      <!-- Lines table -->
+      <table class="w-full text-[12px]">
+        <thead>
+          <tr class="border-b border-[#ECEEF2] text-left text-[11px] font-medium text-[#6B7280]">
+            <th class="px-5 py-2">Date</th>
+            <th class="px-5 py-2">Cours</th>
+            <th class="px-5 py-2 text-right">Durée</th>
+            <th class="px-5 py-2 text-right">Taux/h</th>
+            <th class="px-5 py-2 text-right">Montant</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of summary.lines; track line.clockingId) {
+            <tr class="border-b border-[#F3F4F6] hover:bg-[#FAFAFA]">
+              <td class="px-5 py-2 text-[#374151]">{{ line.clockingDate }}</td>
+              <td class="px-5 py-2 text-[#111827] font-medium">{{ line.courseTitle }}</td>
+              <td class="px-5 py-2 text-right text-[#374151]">{{ formatMinutes(line.durationMinutes) }}</td>
+              <td class="px-5 py-2 text-right text-[#374151]">{{ line.hourlyRate.toLocaleString('fr-FR') }} F</td>
+              <td class="px-5 py-2 text-right font-semibold text-[#111827]">
+                {{ line.amountFcfa.toLocaleString('fr-FR') }} F
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (summaries().length > 1) {
+    <div class="flex justify-end rounded-2xl border border-[#ECEEF2] bg-white px-5 py-3">
+      <div class="text-right">
+        <p class="text-[12px] text-[#6B7280]">Total général</p>
+        <p class="text-[18px] font-bold text-[#111827]">{{ formatFcfa(totalGlobal()) }}</p>
+      </div>
+    </div>
+  }
+</section>
