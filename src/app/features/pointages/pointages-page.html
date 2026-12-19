@@ -1,0 +1,87 @@
+<section class="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-6">
+  <header class="flex items-center justify-between">
+    <div>
+      <h1 class="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Pointages</h1>
+      <p class="mt-0.5 text-[12.5px] text-[#6B7280]">
+        Historique des pointages enregistrés par les professeurs.
+      </p>
+    </div>
+    @if (total() > 0) {
+      <span class="rounded-full bg-[#F3F4F6] px-3 py-1 text-[12px] font-medium text-[#374151]">
+        {{ total() }} pointage(s)
+      </span>
+    }
+  </header>
+
+  <!-- Filtres -->
+  <div class="rounded-2xl border border-[#ECEEF2] bg-white p-5">
+    <form [formGroup]="filterForm" (ngSubmit)="search()" class="flex flex-wrap gap-3 items-end">
+      <label class="flex flex-col gap-1">
+        <span class="text-[12px] font-medium text-[#374151]">Du</span>
+        <input formControlName="fromDate" type="date" class="champ-texte !h-9 text-[13px]" />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-[12px] font-medium text-[#374151]">Au</span>
+        <input formControlName="toDate" type="date" class="champ-texte !h-9 text-[13px]" />
+      </label>
+      <label class="flex flex-col gap-1">
+        <span class="text-[12px] font-medium text-[#374151]">Professeur (ID, optionnel)</span>
+        <input
+          formControlName="teacherId"
+          class="champ-texte !h-9 text-[13px]"
+          placeholder="UUID du professeur"
+          autocomplete="off"
+        />
+      </label>
+      <button type="submit" class="bouton-principal !h-9 !px-4 text-[13px]" [disabled]="loading()">
+        {{ loading() ? 'Chargement…' : 'Rechercher' }}
+      </button>
+    </form>
+  </div>
+
+  @if (error()) {
+    <p class="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[13px] text-rose-700" role="alert">
+      {{ error() }}
+    </p>
+  }
+
+  @if (!loading() && clockings().length === 0) {
+    <div class="rounded-2xl border border-dashed border-[#ECEEF2] p-8 text-center text-[13px] text-[#9CA3AF]">
+      Aucun pointage sur cette période.
+    </div>
+  }
+
+  @if (clockings().length > 0) {
+    <div class="rounded-2xl border border-[#ECEEF2] bg-white overflow-hidden">
+      <table class="w-full text-[12px]">
+        <thead>
+          <tr class="border-b border-[#ECEEF2] text-left text-[11px] font-medium text-[#6B7280]">
+            <th class="px-5 py-3">Date</th>
+            <th class="px-5 py-3">Professeur</th>
+            <th class="px-5 py-3">Cours</th>
+            <th class="px-5 py-3">Créneau</th>
+            <th class="px-5 py-3">Salle</th>
+            <th class="px-5 py-3 text-right">Enregistré à</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of clockings(); track c.id) {
+            <tr class="border-b border-[#F3F4F6] hover:bg-[#FAFAFA]">
+              <td class="px-5 py-2.5 text-[#374151]">{{ c.clockingDate }}</td>
+              <td class="px-5 py-2.5 font-medium text-[#111827]">
+                {{ c.teacherFirstName }} {{ c.teacherLastName }}
+              </td>
+              <td class="px-5 py-2.5 text-[#374151]">{{ c.courseId }}</td>
+              <td class="px-5 py-2.5 text-[#374151]">
+                {{ c.startTime }} – {{ endTime(c.startTime, c.durationMinutes) }}
+                <span class="ml-1 text-[#9CA3AF]">({{ formatMinutes(c.durationMinutes) }})</span>
+              </td>
+              <td class="px-5 py-2.5 text-[#374151]">{{ c.roomName }}</td>
+              <td class="px-5 py-2.5 text-right text-[#6B7280]">{{ formatTime(c.recordedAt) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

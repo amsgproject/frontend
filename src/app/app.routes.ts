@@ -145,8 +145,11 @@ export const routes: Routes = [
         title: 'Emploi du temps — Time Tracker',
       },
       {
-        ...placeholder('pointages', 'Pointages'),
+        path: 'pointages',
         canActivate: [permissionGuard('read', 'Clocking')],
+        loadComponent: () =>
+          import('./features/pointages/pointages-page').then((m) => m.PointagesPage),
+        title: `Pointages — ${APP_NAME}`,
       },
       {
         path: 'bornes',
