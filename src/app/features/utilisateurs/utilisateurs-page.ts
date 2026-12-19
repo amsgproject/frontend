@@ -52,7 +52,7 @@ const PROFILS: Partial<Record<Role, ProfileTexts>> = {
     creation: 'Nouveau professeur',
     modification: 'Modifier le professeur',
     pluriel: 'professeurs',
-    singulier: 'teacher',
+    singulier: 'professeur',
     vide: 'Aucun professeur pour le moment',
     clearFilter: 'Aucun professeur ne correspond',
     aide: 'Ajoutez le premier avec « Ajouter un professeur ».',

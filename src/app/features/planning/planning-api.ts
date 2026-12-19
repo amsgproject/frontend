@@ -154,7 +154,11 @@ export class PlanningApi {
       .pipe(map(({ createSchoolClass }) => createSchoolClass.id));
   }
 
-  createCourse(data: { title: string; description: string }): Observable<unknown> {
+  createCourse(data: {
+    title: string;
+    description: string;
+    hourlyRate: number;
+  }): Observable<unknown> {
     return this.graphql.run(
       'mutation ($data: CreateCourseInput!) { createCourse(data: $data) { id } }',
       { data },

@@ -160,7 +160,7 @@
     <form
       #courseForm
       (submit)="
-        $event.preventDefault(); createCourse(courseTitle.value, description.value, courseForm)
+        $event.preventDefault(); createCourse(courseTitle.value, description.value, hourlyRate.valueAsNumber, courseForm)
       "
       class="rounded-xl border border-slate-200 bg-white p-4"
     >
@@ -171,6 +171,16 @@
         /></label>
         <label class="grid gap-1 text-sm font-medium"
           >Description<input #description class="champ" minlength="5" required
+        /></label>
+        <label class="grid gap-1 text-sm font-medium"
+          >Taux horaire (FCFA)<input
+            #hourlyRate
+            class="champ"
+            type="number"
+            min="0"
+            step="1"
+            placeholder="10000"
+            required
         /></label>
         <button class="bouton-secondaire justify-self-start" type="submit">Créer la matière</button>
       </fieldset>

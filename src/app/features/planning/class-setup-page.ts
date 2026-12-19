@@ -93,9 +93,18 @@ export class ClassSetupPage {
     });
   }
 
-  protected createCourse(title: string, description: string, form: HTMLFormElement): void {
+  protected createCourse(
+    title: string,
+    description: string,
+    hourlyRate: number,
+    form: HTMLFormElement,
+  ): void {
     this.save(
-      this.api.createCourse({ title: title.trim(), description: description.trim() }),
+      this.api.createCourse({
+        title: title.trim(),
+        description: description.trim(),
+        hourlyRate: Math.max(0, Math.round(hourlyRate)),
+      }),
       'Matière créée.',
       () => form.reset(),
     );
