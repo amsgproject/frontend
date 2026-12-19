@@ -119,6 +119,18 @@ const SECTIONS: SectionMenu[] = [
         icon: 'settings',
         droit: ['read', 'Setting'],
       },
+      {
+        label: 'Années scolaires',
+        route: '/annees-scolaires',
+        icon: 'calendar',
+        droit: ['read', 'AcademicYear'],
+      },
+      {
+        label: 'Salles',
+        route: '/salles',
+        icon: 'teams',
+        droit: ['read', 'Room'],
+      },
     ],
   },
 ];

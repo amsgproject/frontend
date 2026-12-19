@@ -126,8 +126,13 @@ export const routes: Routes = [
         title: 'Classes et cours — Time Tracker',
       },
       {
-        ...placeholder('affectations', 'Affectations'),
+        path: 'affectations',
         canActivate: [permissionGuard('read', 'Assignment')],
+        loadComponent: () =>
+          import('./features/affectations/affectations-page').then(
+            (m) => m.AffectationsPage,
+          ),
+        title: `Emploi du temps — ${APP_NAME}`,
       },
       {
         path: 'seances',
@@ -182,8 +187,13 @@ export const routes: Routes = [
         title: `Fiche gestionnaire — ${APP_NAME}`,
       },
       {
-        ...placeholder('facturation', 'Facturation'),
+        path: 'facturation',
         canActivate: [permissionGuard('read', 'Invoice')],
+        loadComponent: () =>
+          import('./features/facturation/facturation-page').then(
+            (m) => m.FacturationPage,
+          ),
+        title: `Facturation — ${APP_NAME}`,
       },
       {
         path: 'parametrage',
@@ -191,6 +201,22 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/parametrage/parametrage-page').then((m) => m.SettingsPage),
         title: `Paramétrage — ${APP_NAME}`,
+      },
+      {
+        path: 'annees-scolaires',
+        canActivate: [permissionGuard('read', 'AcademicYear')],
+        loadComponent: () =>
+          import('./features/annees-scolaires/annees-scolaires-page').then(
+            (m) => m.AnneesScolairesPage,
+          ),
+        title: `Années scolaires — ${APP_NAME}`,
+      },
+      {
+        path: 'salles',
+        canActivate: [permissionGuard('read', 'Room')],
+        loadComponent: () =>
+          import('./features/salles/salles-page').then((m) => m.SallesPage),
+        title: `Salles — ${APP_NAME}`,
       },
       { path: '**', redirectTo: home },
     ],
