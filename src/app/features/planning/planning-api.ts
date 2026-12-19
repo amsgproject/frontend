@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { EMPTY, Observable, expand, map, reduce } from 'rxjs';
+import { EMPTY, Observable, expand, map, reduce, switchMap } from 'rxjs';
 import { ClientGraphql } from '../../core/api/client-graphql';
 
 interface Page<T> {
@@ -28,16 +28,25 @@ export interface ClassProgram extends Program {
 }
 
 export interface TeacherAccount {
+  /** Fiche professeur (Teacher.id). */
   readonly id: string;
   readonly firstName: string;
   readonly lastName: string;
   readonly active: boolean;
 }
 
+interface TeacherUser {
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly active: boolean;
+  readonly teacher: { readonly id: string } | null;
+}
+
 export interface ScheduledSession {
   readonly id: string;
   readonly courseId: string;
-  readonly teacherUserId: string | null;
+  /** Fiche professeur (Teacher.id), pas le compte utilisateur. */
+  readonly teacherId: string | null;
   readonly date: string;
   readonly startTime: string;
   readonly durationMinutes: number;
@@ -47,7 +56,7 @@ interface SessionChanges {
   readonly date: string;
   readonly startTime: string;
   readonly durationMinutes?: number;
-  readonly teacherUserId?: string;
+  readonly teacherId?: string;
 }
 
 const PAGE_SIZE = 100;
@@ -78,13 +87,20 @@ export class PlanningApi {
   teachers(): Observable<TeacherAccount[]> {
     return this.allPages((page) =>
       this.graphql
-        .run<{ users: Page<TeacherAccount> }>(
+        .run<{ users: Page<TeacherUser> }>(
           `query ($filter: UserFilterInput!) {
-          users(filter: $filter) { total elements { id firstName lastName active } }
+          users(filter: $filter) { total elements { firstName lastName active teacher { id } } }
         }`,
           { filter: { page, pageSize: PAGE_SIZE, role: 'TEACHER' } },
         )
         .pipe(map(({ users }) => users)),
+    ).pipe(
+      // Les séances référencent la fiche professeur : on expose son id, pas celui du compte.
+      map((users) =>
+        users.flatMap(({ teacher, firstName, lastName, active }) =>
+          teacher ? [{ id: teacher.id, firstName, lastName, active }] : [],
+        ),
+      ),
     );
   }
 
@@ -118,7 +134,7 @@ export class PlanningApi {
         .run<{ classSessions: Page<ScheduledSession> }>(
           `query ($classId: ID!, $weekOf: String!, $filter: SessionFilterInput!) {
           classSessions(classId: $classId, weekOf: $weekOf, filter: $filter) {
-            total elements { id courseId teacherUserId date startTime durationMinutes }
+            total elements { id courseId teacherId date startTime durationMinutes }
           }
         }`,
           { classId, weekOf, filter: { page, pageSize: PAGE_SIZE } },
@@ -134,10 +150,24 @@ export class PlanningApi {
     );
   }
 
-  reschedule(id: string, input: SessionChanges): Observable<unknown> {
-    return this.graphql.run(
+  reschedule(
+    id: string,
+    { teacherId, ...slot }: SessionChanges,
+    previousTeacherId: string | null,
+  ): Observable<unknown> {
+    const update = this.graphql.run(
       'mutation ($id: ID!, $input: UpdateSessionInput!) { updateSession(id: $id, input: $input) { id } }',
-      { id, input },
+      { id, input: slot },
+    );
+    // updateSession ne modifie que le créneau : le professeur passe par assignSessionTeacher.
+    if (!teacherId || teacherId === previousTeacherId) return update;
+    return update.pipe(
+      switchMap(() =>
+        this.graphql.run(
+          'mutation ($input: AssignSessionTeacherInput!) { assignSessionTeacher(input: $input) { id } }',
+          { input: { sessionId: id, teacherId } },
+        ),
+      ),
     );
   }
 

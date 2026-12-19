@@ -66,7 +66,7 @@ export class PlanningPage {
 
   protected readonly form = new FormGroup({
     courseId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    teacherUserId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    teacherId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     date: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     startTime: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     durationMinutes: new FormControl<number | null>(null, Validators.min(1)),
@@ -201,7 +201,7 @@ export class PlanningPage {
     }
     this.form.reset({
       courseId: session.courseId,
-      teacherUserId: session.teacherUserId ?? '',
+      teacherId: session.teacherId ?? '',
       date: session.date,
       startTime: session.startTime,
       durationMinutes: session.durationMinutes,
@@ -218,18 +218,18 @@ export class PlanningPage {
   protected save(): void {
     const editing = this.editing();
     if (!editing || this.form.invalid || this.saving()) return;
-    const { courseId, teacherUserId, date, startTime, durationMinutes } = this.form.getRawValue();
+    const { courseId, teacherId, date, startTime, durationMinutes } = this.form.getRawValue();
     const changes = {
       date,
       startTime,
-      teacherUserId,
+      teacherId,
       ...(durationMinutes !== null &&
         (editing === 'new' || durationMinutes !== editing.durationMinutes) && { durationMinutes }),
     };
     const request =
       editing === 'new'
         ? this.api.schedule(this.classId(), courseId, changes)
-        : this.api.reschedule(editing.id, changes);
+        : this.api.reschedule(editing.id, changes, editing.teacherId);
     this.runAction(request, editing === 'new' ? 'Séance programmée.' : 'Séance mise à jour.', date);
   }
 

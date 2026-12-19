@@ -151,11 +151,11 @@
             }
             <label class="grid gap-1 text-sm font-medium">
               Professeur
-              <select class="champ" formControlName="teacherUserId" required>
+              <select class="champ" formControlName="teacherId" required>
                 <option value="">Choisir un professeur</option>
-                @if (edit !== 'new' && edit.teacherUserId && !teacherIsActive(edit.teacherUserId)) {
-                  <option [value]="edit.teacherUserId">
-                    {{ teacherLabel(edit.teacherUserId) }} · compte inactif
+                @if (edit !== 'new' && edit.teacherId && !teacherIsActive(edit.teacherId)) {
+                  <option [value]="edit.teacherId">
+                    {{ teacherLabel(edit.teacherId) }} · compte inactif
                   </option>
                 }
                 @for (teacher of activeTeachers(); track teacher.id) {
@@ -256,7 +256,7 @@
                 <h4 class="font-semibold text-slate-900">
                   {{ courses().get(session.courseId) ?? 'Ancienne matière' }}
                 </h4>
-                <p class="text-slate-600">{{ teacherLabel(session.teacherUserId) }}</p>
+                <p class="text-slate-600">{{ teacherLabel(session.teacherId) }}</p>
                 @if (canUpdate() || canDelete()) {
                   <div class="flex flex-wrap gap-x-2 text-xs">
                     @if (canUpdate()) {
