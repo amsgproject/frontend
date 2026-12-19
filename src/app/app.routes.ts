@@ -192,6 +192,22 @@ export const routes: Routes = [
           import('./features/parametrage/parametrage-page').then((m) => m.SettingsPage),
         title: `Paramétrage — ${APP_NAME}`,
       },
+      {
+        path: 'annees-scolaires',
+        canActivate: [permissionGuard('read', 'AcademicYear')],
+        loadComponent: () =>
+          import('./features/annees-scolaires/annees-scolaires-page').then(
+            (m) => m.AnneesScolairesPage,
+          ),
+        title: `Années scolaires — ${APP_NAME}`,
+      },
+      {
+        path: 'salles',
+        canActivate: [permissionGuard('read', 'Room')],
+        loadComponent: () =>
+          import('./features/salles/salles-page').then((m) => m.SallesPage),
+        title: `Salles — ${APP_NAME}`,
+      },
       { path: '**', redirectTo: home },
     ],
   },

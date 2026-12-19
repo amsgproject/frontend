@@ -1,0 +1,105 @@
+<section class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+  <header class="flex items-center justify-between">
+    <div>
+      <h1 class="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Années scolaires</h1>
+      <p class="mt-0.5 text-[12.5px] text-[#6B7280]">
+        Gérer les années scolaires et l'année active.
+      </p>
+    </div>
+    @if (!showForm()) {
+      <button type="button" class="bouton-principal !h-9 !px-4 text-[13px]" (click)="showForm.set(true)">
+        + Ajouter
+      </button>
+    }
+  </header>
+
+  @if (showForm()) {
+    <div class="rounded-2xl border border-[#ECEEF2] bg-white p-5">
+      <h2 class="mb-4 text-[15px] font-semibold text-[#111827]">Nouvelle année scolaire</h2>
+      <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-3">
+        <label class="flex flex-col gap-1">
+          <span class="text-[13px] font-medium text-[#374151]">Label (ex : 2025-2026)</span>
+          <input
+            formControlName="label"
+            class="champ-texte"
+            placeholder="2025-2026"
+            autocomplete="off"
+          />
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1">
+            <span class="text-[13px] font-medium text-[#374151]">Date de début</span>
+            <input formControlName="startDate" type="date" class="champ-texte" />
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-[13px] font-medium text-[#374151]">Date de fin</span>
+            <input formControlName="endDate" type="date" class="champ-texte" />
+          </label>
+        </div>
+        @if (formError()) {
+          <p class="text-[12px] text-rose-600" role="alert">{{ formError() }}</p>
+        }
+        <div class="flex gap-2 pt-1">
+          <button type="submit" class="bouton-principal !h-9" [disabled]="saving()">
+            Enregistrer
+          </button>
+          <button
+            type="button"
+            class="bouton-secondaire !h-9"
+            (click)="showForm.set(false); form.reset()"
+          >
+            Annuler
+          </button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="text-[13px] text-[#6B7280]" role="status">Chargement…</p>
+  } @else if (years().length === 0) {
+    <div class="rounded-2xl border border-[#ECEEF2] bg-white px-6 py-10 text-center">
+      <p class="text-[14px] font-semibold text-[#111827]">Aucune année scolaire</p>
+      <p class="mt-1 text-[12.5px] text-[#6B7280]">Créez la première année scolaire.</p>
+    </div>
+  } @else {
+    <ul class="flex flex-col gap-2">
+      @for (year of years(); track year.id) {
+        <li
+          class="flex items-center justify-between rounded-2xl border border-[#ECEEF2] bg-white px-5 py-4"
+        >
+          <div>
+            <p class="text-[15px] font-semibold text-[#111827]">{{ year.label }}</p>
+            <p class="mt-0.5 text-[12px] text-[#6B7280]">
+              {{ year.startDate }} → {{ year.endDate }}
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            @if (year.isActive) {
+              <span
+                class="rounded-full bg-emerald-100 px-3 py-0.5 text-[12px] font-semibold text-emerald-700"
+              >
+                Active
+              </span>
+            } @else {
+              <button
+                type="button"
+                class="bouton-secondaire !h-8 !px-3 text-[12px]"
+                (click)="activate(year.id)"
+              >
+                Activer
+              </button>
+              <button
+                type="button"
+                class="text-[12px] text-rose-500 hover:underline"
+                (click)="deleteYear(year.id)"
+              >
+                Supprimer
+              </button>
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>

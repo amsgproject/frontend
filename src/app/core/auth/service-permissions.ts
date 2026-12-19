@@ -17,7 +17,9 @@ export type PermissionSubject =
   | 'Clocking'
   | 'Invoice'
   | 'Terminal'
-  | 'Setting';
+  | 'Setting'
+  | 'AcademicYear'
+  | 'Room';
 
 type Rights = MongoAbility<[ActionPermission, PermissionSubject]>;
 

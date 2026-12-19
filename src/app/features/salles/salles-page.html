@@ -1,0 +1,102 @@
+<section class="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6">
+  <header class="flex items-center justify-between">
+    <div>
+      <h1 class="text-[20px] font-bold tracking-[-0.02em] text-[#111827]">Salles</h1>
+      <p class="mt-0.5 text-[12.5px] text-[#6B7280]">Gérer les salles de classe.</p>
+    </div>
+    @if (!showCreate()) {
+      <button
+        type="button"
+        class="bouton-principal !h-9 !px-4 text-[13px]"
+        (click)="showCreate.set(true)"
+      >
+        + Ajouter
+      </button>
+    }
+  </header>
+
+  @if (showCreate()) {
+    <form
+      [formGroup]="createForm"
+      (ngSubmit)="submitCreate()"
+      class="flex items-end gap-2 rounded-2xl border border-[#ECEEF2] bg-white p-4"
+    >
+      <label class="flex flex-1 flex-col gap-1">
+        <span class="text-[13px] font-medium text-[#374151]">Nom de la salle</span>
+        <input
+          formControlName="name"
+          class="champ-texte"
+          placeholder="ex : Salle 101"
+          autocomplete="off"
+        />
+      </label>
+      <button type="submit" class="bouton-principal !h-10" [disabled]="saving()">Créer</button>
+      <button
+        type="button"
+        class="bouton-secondaire !h-10"
+        (click)="showCreate.set(false); createForm.reset()"
+      >
+        Annuler
+      </button>
+    </form>
+    @if (formError()) {
+      <p class="text-[12px] text-rose-600" role="alert">{{ formError() }}</p>
+    }
+  }
+
+  @if (loading()) {
+    <p class="text-[13px] text-[#6B7280]" role="status">Chargement…</p>
+  } @else if (rooms().length === 0) {
+    <div class="rounded-2xl border border-[#ECEEF2] bg-white px-6 py-10 text-center">
+      <p class="text-[14px] font-semibold text-[#111827]">Aucune salle</p>
+      <p class="mt-1 text-[12.5px] text-[#6B7280]">Créez la première salle de classe.</p>
+    </div>
+  } @else {
+    <ul class="flex flex-col gap-2">
+      @for (room of rooms(); track room.id) {
+        <li class="rounded-2xl border border-[#ECEEF2] bg-white px-5 py-3">
+          @if (editingId() === room.id) {
+            <form
+              [formGroup]="editForm"
+              (ngSubmit)="submitEdit(room.id)"
+              class="flex items-center gap-2"
+            >
+              <input formControlName="name" class="champ-texte flex-1" autocomplete="off" />
+              <button type="submit" class="bouton-principal !h-8 !px-3 text-[12px]">
+                Enregistrer
+              </button>
+              <button
+                type="button"
+                class="bouton-secondaire !h-8 !px-3 text-[12px]"
+                (click)="editingId.set(null)"
+              >
+                Annuler
+              </button>
+            </form>
+          } @else {
+            <div class="flex items-center justify-between">
+              <p class="text-[14px] font-medium text-[#111827]">{{ room.name }}</p>
+              <div class="flex items-center gap-3">
+                <button
+                  type="button"
+                  class="text-[12px] text-[#6B7280] hover:text-[#111827]"
+                  (click)="startEdit(room)"
+                  aria-label="Renommer"
+                >
+                  <app-ui-icon name="pencil" [size]="15" />
+                </button>
+                <button
+                  type="button"
+                  class="text-[12px] text-rose-500 hover:underline"
+                  (click)="deleteRoom(room.id)"
+                >
+                  Supprimer
+                </button>
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
