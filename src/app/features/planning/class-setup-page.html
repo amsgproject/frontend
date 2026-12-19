@@ -160,7 +160,8 @@
     <form
       #courseForm
       (submit)="
-        $event.preventDefault(); createCourse(courseTitle.value, description.value, hourlyRate.valueAsNumber, courseForm)
+        $event.preventDefault();
+        createCourse(courseTitle.value, description.value, hourlyRate.valueAsNumber, courseForm)
       "
       class="rounded-xl border border-slate-200 bg-white p-4"
     >

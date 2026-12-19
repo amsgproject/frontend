@@ -14,6 +14,32 @@ export interface AffectationView {
   academicYear: { id: string; label: string };
 }
 
+export interface Option {
+  readonly id: string;
+  readonly label: string;
+}
+
+/** Listes proposées dans le formulaire : l'administrateur choisit, il ne saisit jamais d'identifiant. */
+export interface AffectationCatalog {
+  readonly academicYears: readonly (Option & { readonly isActive: boolean })[];
+  readonly teachers: readonly Option[];
+  readonly classes: readonly Option[];
+  readonly courses: readonly Option[];
+  readonly rooms: readonly Option[];
+}
+
+interface Page<T> {
+  readonly elements: readonly T[];
+}
+
+const QUERY_CATALOG = `query ($users: UserFilterInput!, $classes: SchoolClassFilterInput!) {
+  academicYears { id label isActive }
+  users(filter: $users) { elements { firstName lastName active teacher { id } } }
+  schoolClasses(filter: $classes) { elements { id name description } }
+  courses { id title }
+  rooms { id name }
+}`;
+
 const DAY_NAMES = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'];
 export const dayName = (d: number): string => DAY_NAMES[d] ?? '';
 
@@ -37,6 +63,44 @@ export class AffectationsService {
     return this.client
       .run<{ affectations: AffectationView[] }>(QUERY_ALL, { yearId })
       .pipe(map((d) => d.affectations));
+  }
+
+  catalog(): Observable<AffectationCatalog> {
+    return this.client
+      .run<{
+        academicYears: readonly { id: string; label: string; isActive: boolean }[];
+        users: Page<{
+          firstName: string;
+          lastName: string;
+          active: boolean;
+          teacher: { id: string } | null;
+        }>;
+        schoolClasses: Page<{ id: string; name: string; description: string | null }>;
+        courses: readonly { id: string; title: string }[];
+        rooms: readonly { id: string; name: string }[];
+      }>(QUERY_CATALOG, {
+        users: { page: 1, pageSize: 100, role: 'TEACHER', active: true },
+        classes: { page: 1, pageSize: 100 },
+      })
+      .pipe(
+        map((d) => ({
+          academicYears: d.academicYears.map(({ id, label, isActive }) => ({
+            id,
+            label: isActive ? `${label} (active)` : label,
+            isActive,
+          })),
+          // L'affectation référence la fiche professeur, pas le compte.
+          teachers: d.users.elements.flatMap((u) =>
+            u.teacher ? [{ id: u.teacher.id, label: `${u.firstName} ${u.lastName}` }] : [],
+          ),
+          classes: d.schoolClasses.elements.map((c) => ({
+            id: c.id,
+            label: c.description ? `${c.name} · ${c.description}` : c.name,
+          })),
+          courses: d.courses.map((c) => ({ id: String(c.id), label: c.title })),
+          rooms: d.rooms.map((r) => ({ id: r.id, label: r.name })),
+        })),
+      );
   }
 
   create(input: Record<string, unknown>): Observable<AffectationView> {

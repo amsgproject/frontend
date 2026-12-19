@@ -8,7 +8,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
-import { AffectationsService, AffectationView, dayName } from './affectations.service';
+import {
+  AffectationCatalog,
+  AffectationsService,
+  AffectationView,
+  dayName,
+} from './affectations.service';
 
 @Component({
   selector: 'app-affectations-page',
@@ -28,6 +33,7 @@ export class AffectationsPage implements OnInit {
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
   protected readonly editing = signal<AffectationView | null>(null);
+  protected readonly catalog = signal<AffectationCatalog | null>(null);
   protected readonly days = [1, 2, 3, 4, 5] as const;
   protected readonly dayName = dayName;
 
@@ -44,6 +50,20 @@ export class AffectationsPage implements OnInit {
 
   ngOnInit(): void {
     this.load();
+    this.service
+      .catalog()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (catalog) => this.catalog.set(catalog),
+        error: (err: { message?: string }) =>
+          this.formError.set(err?.message ?? 'Impossible de charger les listes'),
+      });
+  }
+
+  /** Nom lisible d'une classe ou d'une matière de l'affectation. */
+  protected label(list: 'classes' | 'courses', id: string): string {
+    const found = this.catalog()?.[list].find((o) => o.id === String(id));
+    return found?.label ?? (list === 'courses' ? `Matière ${id}` : 'Classe');
   }
 
   protected byDay(day: number): AffectationView[] {
@@ -68,7 +88,8 @@ export class AffectationsPage implements OnInit {
 
   protected openCreate(): void {
     this.editing.set(null);
-    this.form.reset({ dayOfWeek: 1 });
+    const activeYear = this.catalog()?.academicYears.find((y) => y.isActive);
+    this.form.reset({ dayOfWeek: 1, academicYearId: activeYear?.id ?? '' });
     this.formError.set(null);
     this.showForm.set(true);
   }
@@ -79,7 +100,7 @@ export class AffectationsPage implements OnInit {
       academicYearId: a.academicYear.id,
       teacherId: a.teacher.id,
       classId: a.classId,
-      courseId: a.courseId,
+      courseId: String(a.courseId),
       roomId: a.room.id,
       dayOfWeek: a.dayOfWeek,
       startTime: a.startTime,
@@ -111,9 +132,7 @@ export class AffectationsPage implements OnInit {
     };
 
     const editingId = this.editing()?.id;
-    const req$ = editingId
-      ? this.service.update(editingId, input)
-      : this.service.create(input);
+    const req$ = editingId ? this.service.update(editingId, input) : this.service.create(input);
 
     req$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {

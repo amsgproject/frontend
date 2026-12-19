@@ -16,86 +16,90 @@
   @if (showForm()) {
     <div class="rounded-2xl border border-[#ECEEF2] bg-white p-5">
       <h2 class="mb-4 text-[15px] font-semibold text-[#111827]">
-        {{ editing() ? 'Modifier l\'affectation' : 'Nouvelle affectation' }}
+        {{ editing() ? "Modifier l'affectation" : 'Nouvelle affectation' }}
       </h2>
       <form [formGroup]="form" (ngSubmit)="save()" class="flex flex-col gap-3">
-        <div class="grid grid-cols-2 gap-3">
-          <label class="flex flex-col gap-1">
-            <span class="text-[13px] font-medium text-[#374151]">Année scolaire (ID)</span>
-            <input
-              formControlName="academicYearId"
-              class="champ-texte"
-              placeholder="UUID de l'année scolaire"
-              autocomplete="off"
-            />
-          </label>
-          <label class="flex flex-col gap-1">
-            <span class="text-[13px] font-medium text-[#374151]">Professeur (ID)</span>
-            <input
-              formControlName="teacherId"
-              class="champ-texte"
-              placeholder="UUID du professeur"
-              autocomplete="off"
-            />
-          </label>
-          <label class="flex flex-col gap-1">
-            <span class="text-[13px] font-medium text-[#374151]">Classe (ID)</span>
-            <input
-              formControlName="classId"
-              class="champ-texte"
-              placeholder="UUID de la classe"
-              autocomplete="off"
-            />
-          </label>
-          <label class="flex flex-col gap-1">
-            <span class="text-[13px] font-medium text-[#374151]">Cours (ID)</span>
-            <input
-              formControlName="courseId"
-              class="champ-texte"
-              placeholder="ID du cours"
-              autocomplete="off"
-            />
-          </label>
-          <label class="flex flex-col gap-1">
-            <span class="text-[13px] font-medium text-[#374151]">Salle (ID)</span>
-            <input
-              formControlName="roomId"
-              class="champ-texte"
-              placeholder="UUID de la salle"
-              autocomplete="off"
-            />
-          </label>
-          <label class="flex flex-col gap-1">
-            <span class="text-[13px] font-medium text-[#374151]">Jour</span>
-            <select formControlName="dayOfWeek" class="champ-texte">
-              <option value="1">Lundi</option>
-              <option value="2">Mardi</option>
-              <option value="3">Mercredi</option>
-              <option value="4">Jeudi</option>
-              <option value="5">Vendredi</option>
-            </select>
-          </label>
-          <label class="flex flex-col gap-1">
-            <span class="text-[13px] font-medium text-[#374151]">Heure de début (HH:mm)</span>
-            <input
-              formControlName="startTime"
-              class="champ-texte"
-              placeholder="09:00"
-              autocomplete="off"
-            />
-          </label>
-          <label class="flex flex-col gap-1">
-            <span class="text-[13px] font-medium text-[#374151]">Durée (min, optionnel)</span>
-            <input
-              formControlName="durationMinutes"
-              type="number"
-              class="champ-texte"
-              placeholder="180"
-              min="30"
-              max="480"
-            />
-          </label>
-        </div>
+        @if (catalog(); as cat) {
+          <div class="grid grid-cols-2 gap-3">
+            <label class="flex flex-col gap-1">
+              <span class="text-[13px] font-medium text-[#374151]">Année scolaire</span>
+              <select formControlName="academicYearId" class="champ-texte" required>
+                <option value="" disabled>Choisir une année</option>
+                @for (o of cat.academicYears; track o.id) {
+                  <option [value]="o.id">{{ o.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-[13px] font-medium text-[#374151]">Professeur</span>
+              <select formControlName="teacherId" class="champ-texte" required>
+                <option value="" disabled>Choisir un professeur</option>
+                @for (o of cat.teachers; track o.id) {
+                  <option [value]="o.id">{{ o.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-[13px] font-medium text-[#374151]">Classe</span>
+              <select formControlName="classId" class="champ-texte" required>
+                <option value="" disabled>Choisir une classe</option>
+                @for (o of cat.classes; track o.id) {
+                  <option [value]="o.id">{{ o.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-[13px] font-medium text-[#374151]">Matière</span>
+              <select formControlName="courseId" class="champ-texte" required>
+                <option value="" disabled>Choisir une matière</option>
+                @for (o of cat.courses; track o.id) {
+                  <option [value]="o.id">{{ o.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-[13px] font-medium text-[#374151]">Salle</span>
+              <select formControlName="roomId" class="champ-texte" required>
+                <option value="" disabled>Choisir une salle</option>
+                @for (o of cat.rooms; track o.id) {
+                  <option [value]="o.id">{{ o.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-[13px] font-medium text-[#374151]">Jour</span>
+              <select formControlName="dayOfWeek" class="champ-texte">
+                <option value="1">Lundi</option>
+                <option value="2">Mardi</option>
+                <option value="3">Mercredi</option>
+                <option value="4">Jeudi</option>
+                <option value="5">Vendredi</option>
+              </select>
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-[13px] font-medium text-[#374151]">Heure de début (HH:mm)</span>
+              <input
+                formControlName="startTime"
+                class="champ-texte"
+                placeholder="09:00"
+                autocomplete="off"
+              />
+            </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-[13px] font-medium text-[#374151]">Durée (min, optionnel)</span>
+              <input
+                formControlName="durationMinutes"
+                type="number"
+                class="champ-texte"
+                placeholder="180"
+                min="30"
+                max="480"
+              />
+            </label>
+          </div>
+        } @else {
+          <p class="text-[13px] text-[#6B7280]" role="status">Chargement des listes…</p>
+        }
         @if (formError()) {
           <p class="text-[12px] text-rose-600" role="alert">{{ formError() }}</p>
         }
@@ -103,9 +107,7 @@
           <button type="submit" class="bouton-principal !h-9" [disabled]="saving()">
             {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
           </button>
-          <button type="button" class="bouton-secondaire !h-9" (click)="cancel()">
-            Annuler
-          </button>
+          <button type="button" class="bouton-secondaire !h-9" (click)="cancel()">Annuler</button>
         </div>
       </form>
     </div>
@@ -117,7 +119,9 @@
     <div class="grid grid-cols-5 gap-3">
       @for (day of days; track day) {
         <div class="flex flex-col gap-2">
-          <h2 class="rounded-lg bg-[#F3F4F6] px-2 py-1 text-center text-[13px] font-bold text-[#374151]">
+          <h2
+            class="rounded-lg bg-[#F3F4F6] px-2 py-1 text-center text-[13px] font-bold text-[#374151]"
+          >
             {{ dayName(day) }}
           </h2>
           @for (a of byDay(day); track a.id) {
@@ -125,7 +129,8 @@
               <p class="text-[12px] font-semibold text-[#111827]">
                 {{ a.startTime }} – {{ endTime(a) }}
               </p>
-              <p class="mt-0.5 text-[11px] text-[#6B7280]">Cours {{ a.courseId }}</p>
+              <p class="mt-0.5 text-[11px] text-[#6B7280]">{{ label('courses', a.courseId) }}</p>
+              <p class="text-[11px] text-[#6B7280]">{{ label('classes', a.classId) }}</p>
               <p class="text-[11px] text-[#374151]">
                 {{ a.teacher.user.firstName }} {{ a.teacher.user.lastName }}
               </p>
@@ -150,7 +155,9 @@
             </div>
           }
           @if (byDay(day).length === 0) {
-            <div class="rounded-2xl border border-dashed border-[#ECEEF2] p-4 text-center text-[11px] text-[#9CA3AF]">
+            <div
+              class="rounded-2xl border border-dashed border-[#ECEEF2] p-4 text-center text-[11px] text-[#9CA3AF]"
+            >
               Aucun cours
             </div>
           }

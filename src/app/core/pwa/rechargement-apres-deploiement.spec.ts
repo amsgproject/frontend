@@ -41,7 +41,7 @@ describe('rechargement après déploiement', () => {
     expect(assign).toHaveBeenCalledTimes(1);
   });
 
-  it("ignore les autres erreurs de navigation", () => {
+  it('ignore les autres erreurs de navigation', () => {
     rechargerSiNouvelleVersion(new NavigationError(1, '/seances', new Error('Garde')));
     expect(assign).not.toHaveBeenCalled();
   });
