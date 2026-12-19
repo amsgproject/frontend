@@ -2,24 +2,25 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { ClientGraphql } from '../../core/api/client-graphql';
 
-export interface ScannedTerminal {
-  terminalName: string;
-  terminalLocation: string | null;
+export interface ClockInResult {
+  accepted: boolean;
+  rejectionCode: string | null;
+  message: string;
 }
 
-const CHECK_QUERY = `
-  query ($input: CheckTerminalQrInput!) {
-    checkTerminalQr(input: $input) { terminalName terminalLocation }
+const CLOCK_IN_MUTATION = `
+  mutation ($input: ClockInInput!) {
+    clockIn(input: $input) { accepted rejectionCode message }
   }`;
 
 @Injectable({ providedIn: 'root' })
 export class ScanService {
   private readonly client = inject(ClientGraphql);
 
-  /** Le serveur vérifie la signature et la validité du QR : le téléphone ne décide de rien. */
-  check(content: string): Observable<ScannedTerminal> {
+  /** Le serveur vérifie le QR et décide si le pointage peut être enregistré. */
+  clockIn(content: string): Observable<ClockInResult> {
     return this.client
-      .run<{ checkTerminalQr: ScannedTerminal }>(CHECK_QUERY, { input: { content } })
-      .pipe(map((data) => data.checkTerminalQr));
+      .run<{ clockIn: ClockInResult }>(CLOCK_IN_MUTATION, { input: { content } })
+      .pipe(map((data) => data.clockIn));
   }
 }

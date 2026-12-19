@@ -10,7 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { UiIcon } from '../../shared/components/ui-icon/ui-icon';
 import { CameraError, QrCamera } from './qr-camera';
-import { ScanService, ScannedTerminal } from './scan.service';
+import { ScanService } from './scan.service';
 
 type ScanState = 'idle' | 'starting' | 'scanning' | 'checking' | 'success' | 'error' | 'blocked';
 
@@ -31,10 +31,11 @@ export class ScanPage {
   private readonly video = viewChild.required<ElementRef<HTMLVideoElement>>('video');
 
   protected readonly state = signal<ScanState>('idle');
-  protected readonly terminal = signal<ScannedTerminal | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly hint = signal<string | null>(null);
   protected readonly blockedTitle = signal('Caméra indisponible');
+  protected readonly errorTitle = signal('Pointage refusé');
+  protected readonly uncertain = signal(false);
 
   constructor() {
     this.destroyRef.onDestroy(() => this.camera.stop());
@@ -44,7 +45,7 @@ export class ScanPage {
     this.state.set('starting');
     this.message.set(null);
     this.hint.set(null);
-    this.terminal.set(null);
+    this.uncertain.set(false);
     try {
       await this.camera.start(this.video().nativeElement, (text) => this.onCode(text));
       this.state.set('scanning');
@@ -90,15 +91,18 @@ export class ScanPage {
     this.camera.stop();
     this.state.set('checking');
     this.service
-      .check(text)
+      .clockIn(text)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (terminal) => {
-          this.terminal.set(terminal);
-          this.state.set('success');
+        next: (result) => {
+          this.message.set(result.message);
+          this.errorTitle.set('Pointage refusé');
+          this.state.set(result.accepted ? 'success' : 'error');
         },
         error: (e: Error) => {
           this.message.set(e.message);
+          this.errorTitle.set('Pointage non confirmé');
+          this.uncertain.set(true);
           this.state.set('error');
         },
       });

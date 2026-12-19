@@ -37,7 +37,7 @@
         class="absolute inset-0 flex items-center justify-center bg-[#111827]/70 text-[13px] font-semibold text-white"
         role="status"
       >
-        Vérification de la borne…
+        Enregistrement du pointage…
       </div>
     }
     @if (state() === 'scanning' && hint(); as indice) {
@@ -69,14 +69,8 @@
         role="status"
       >
         <span class="text-emerald-600"><app-ui-icon name="check-circle" [size]="44" /></span>
-        <p class="text-[16px] font-bold text-emerald-800">Borne reconnue</p>
-        <p class="text-[14px] font-semibold text-[#111827]">{{ terminal()?.terminalName }}</p>
-        @if (terminal()?.terminalLocation; as lieu) {
-          <p class="text-[12.5px] text-[#4B5563]">{{ lieu }}</p>
-        }
-        <p class="mt-2 text-[12px] text-[#6B7280]">
-          Le pointage n'est pas encore activé : rien n'a été enregistré.
-        </p>
+        <p class="text-[16px] font-bold text-emerald-800">Pointage enregistré</p>
+        <p class="text-[13px] text-[#4B5563]">{{ message() }}</p>
       </div>
       <button type="button" class="bouton-principal !h-11" (click)="startCamera()">
         Scanner à nouveau
@@ -88,8 +82,13 @@
         role="alert"
       >
         <span class="text-rose-600"><app-ui-icon name="x-circle" [size]="44" /></span>
-        <p class="text-[16px] font-bold text-rose-800">QR code refusé</p>
+        <p class="text-[16px] font-bold text-rose-800">{{ errorTitle() }}</p>
         <p class="text-[13px] text-[#4B5563]">{{ message() }}</p>
+        @if (uncertain()) {
+          <p class="text-[12px] text-[#4B5563]">
+            Vérifiez auprès de l'administration avant de réessayer : le pointage a peut-être été enregistré.
+          </p>
+        }
       </div>
       <button type="button" class="bouton-principal !h-11" (click)="startCamera()">
         Réessayer

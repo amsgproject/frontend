@@ -4,21 +4,21 @@ import { ClientGraphql } from '../../core/api/client-graphql';
 import { ScanService } from './scan.service';
 
 describe('ScanService', () => {
-  it('envoie le contenu lu et rend la borne reconnue par le serveur', () => {
+  it('envoie le QR à la mutation de pointage et rend son résultat', () => {
     const run = vi
       .fn()
       .mockReturnValue(
-        of({ checkTerminalQr: { terminalName: 'Entrée', terminalLocation: 'Hall' } }),
+        of({ clockIn: { accepted: true, rejectionCode: null, message: 'Arrivée enregistrée.' } }),
       );
     TestBed.configureTestingModule({ providers: [{ provide: ClientGraphql, useValue: { run } }] });
     let result: unknown;
 
     TestBed.inject(ScanService)
-      .check('TT1.b1.5.sig')
+      .clockIn('TT1.b1.5.sig')
       .subscribe((r) => (result = r));
 
-    expect(result).toEqual({ terminalName: 'Entrée', terminalLocation: 'Hall' });
-    expect(run.mock.calls[0][0]).toContain('checkTerminalQr');
+    expect(result).toEqual({ accepted: true, rejectionCode: null, message: 'Arrivée enregistrée.' });
+    expect(run.mock.calls[0][0]).toContain('clockIn(input: $input)');
     expect(run.mock.calls[0][1]).toEqual({ input: { content: 'TT1.b1.5.sig' } });
   });
 });
