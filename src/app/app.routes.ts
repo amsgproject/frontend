@@ -126,8 +126,13 @@ export const routes: Routes = [
         title: 'Classes et cours — Time Tracker',
       },
       {
-        ...placeholder('affectations', 'Affectations'),
+        path: 'affectations',
         canActivate: [permissionGuard('read', 'Assignment')],
+        loadComponent: () =>
+          import('./features/affectations/affectations-page').then(
+            (m) => m.AffectationsPage,
+          ),
+        title: `Emploi du temps — ${APP_NAME}`,
       },
       {
         path: 'seances',
